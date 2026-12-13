@@ -27,6 +27,7 @@
     evento: { label: 'Evento clínico' },
     compra: { label: 'Compra de medicación' },
     medicacion: { label: 'Medicación', field: 'Dosis registrada (mg)', unit: 'mg' },
+    meta: { label: 'Meta personal' },
   };
   // Los campos son opcionales. Un cero explícito y una respuesta en blanco
   // tienen significados distintos en el diario.
@@ -34,6 +35,8 @@
   const count = (label) => [label, 'number', 0, null, 1];
   const measure = (label) => [label, 'number', 0, null, 'any'];
   const clinical = {
+    meta: [['Indicador', ['Peso (kg)', 'Pasos diarios', 'Agua (vasos por día)', 'Sueño (h por día)', 'Distancia tolerada (m)']],
+      measure('Valor objetivo'), ['Fecha objetivo (opcional)', 'date']],
     apetito: [...['Hambre física', 'Pensamientos sobre comida (food noise)', 'Antojos', 'Impulso de seguir comiendo',
       'Saciedad precoz', 'Disfrute de la comida', 'Náuseas'].map(scale),
       ['Motivo de la ingesta', ['Hambre', 'Placer sensorial', 'Costumbre', 'Aburrimiento', 'Estrés', 'Necesidad nutricional', 'Otro']]],
@@ -277,6 +280,33 @@
     $('#healthPressure').textContent = pressure ? 'Última presión del día · ' + pressure.value + '/' +
       pressure.diastolic + ' mmHg' + (pressure.time ? ' · ' + pressure.time : '') : '';
     const weight = throughDay.find((entry) => entry.kind === 'peso');
+    if (!$('#basalCard').open || $('#basalWeight').dataset.day !== selectedDay) {
+      $('#basalWeight').value = weight?.value ?? '';
+      $('#basalWeight').dataset.day = selectedDay;
+      renderBasal();
+    }
+    const latestGoals = new Map();
+    for (const entry of throughDay) {
+      if (entry.kind === 'meta' && !latestGoals.has(entry.measures?.Indicador)) latestGoals.set(entry.measures.Indicador, entry);
+    }
+    const distance = throughDay.find(e => e.kind === 'movilidad' && e.measures?.['Distancia tolerada (m)'] != null);
+    const water = daily.filter(e => e.kind === 'agua');
+    const observed = {
+      'Peso (kg)': weight?.value, 'Distancia tolerada (m)': distance?.measures['Distancia tolerada (m)'],
+      'Pasos diarios': daily.find(e => e.kind === 'pasos')?.value, 'Sueño (h por día)': daily.find(e => e.kind === 'sueno')?.value,
+      'Agua (vasos por día)': water.length ? water.reduce((n,e) => n + e.value, 0) : null,
+    };
+    const goalSummary = $('#goalSummary');
+    goalSummary.replaceChildren();
+    if (!latestGoals.size) goalSummary.textContent = 'Elegí qué querés seguir y fijá tu propio objetivo.';
+    for (const [metric, entry] of latestGoals) {
+      const row = document.createElement('p'), deadline = entry.measures['Fecha objetivo (opcional)'];
+      const observedDate = metric === 'Peso (kg)' ? weight?.date : metric === 'Distancia tolerada (m)' ? distance?.date : selectedDay;
+      row.textContent = metric + ' · Meta ' + number.format(Number(entry.measures['Valor objetivo'])) +
+        (deadline ? ' para el ' + formatDate(deadline) : '') + (observed[metric] == null ? ' · Sin medición' :
+        ' · Registrado ' + number.format(Number(observed[metric])) + ' el ' + formatDate(observedDate));
+      goalSummary.append(row);
+    }
     const height = throughDay.find((entry) => entry.kind === 'altura');
     const summary = $('#medSummary'), selected = summary.value || 'Wegovy';
     summary.replaceChildren(...knownMeds().map(n => new Option(n,n)));
@@ -413,6 +443,11 @@
       formError.textContent = 'Completá una medición o escribí una nota.';
       return;
     }
+    if (kind === 'meta' && (!measures.Indicador || !(Number(measures['Valor objetivo']) > 0) ||
+      (measures['Fecha objetivo (opcional)'] && measures['Fecha objetivo (opcional)'] < dateField.value))) {
+      formError.textContent = 'Elegí un indicador y un objetivo positivo. La fecha objetivo debe ser igual o posterior al registro.';
+      return;
+    }
     if (kind === 'compra' && (!measures.Moneda || measures['Importe pagado'] == null)) {
       formError.textContent = 'Anotá el importe y la moneda para sumar esta compra.';
       return;
@@ -542,7 +577,7 @@
   }
 
   for (const [value, spec] of Object.entries(types)) filter.add(new Option(spec.label, value));
-  for (const kind of Object.keys(clinical).filter((key) => !types[key].field)) {
+  for (const kind of Object.keys(clinical).filter((key) => !types[key].field && key !== 'meta')) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.healthKind = kind;
@@ -584,7 +619,7 @@
         add(label, entry.date, entry.value);
         if (entry.kind === 'presion') add('Presión diastólica (mmHg)', entry.date, entry.diastolic);
       }
-      for (const [label, type] of clinical[entry.kind] || []) {
+      for (const [label, type] of (entry.kind === 'meta' ? [] : clinical[entry.kind] || [])) {
         const raw = entry.measures?.[label];
         if (type === 'number' && raw != null && raw !== '' && Number.isFinite(Number(raw))) {
           const currency = entry.kind === 'compra' ? ' (' + entry.measures.Moneda + ')' : '';
@@ -600,6 +635,21 @@
     select.replaceChildren(...[...series.keys()].sort().map((key) => new Option(key, key)));
     if (series.has(previous)) select.value = previous;
     const days = [...(series.get(select.value) || [])].sort(([a],[b]) => a.localeCompare(b));
+    const cut = Date.parse($('#compareDate').value);
+    const comparison = $('#compareResult');
+    comparison.textContent = '';
+    if (Number.isFinite(cut)) {
+      const groups = [[], []];
+      for (const [day, {sum, count}] of days) {
+        const offset = (Date.parse(day) - cut) / 86400000;
+        if (offset >= -14 && offset < 14) groups[Number(offset >= 0)].push(sum / count);
+      }
+      const avg = values => values.reduce((s,v) => s + v, 0) / values.length;
+      comparison.textContent = groups.map((g,i) => (i ? 'Desde esa fecha' : 'Antes') + ' · ' +
+        (g.length ? 'media ' + number.format(+avg(g).toFixed(2)) : 'sin registros') + ' (' + g.length + '/14 días)').join(' | ') +
+        (groups.every(g => g.length) ? ' · Diferencia de medias ' + number.format(+(avg(groups[1])-avg(groups[0])).toFixed(2)) : '') +
+        '. Comparación descriptiva de los días observados.';
+    }
     const rows = $('#clinicalSeries');
     rows.replaceChildren();
     const points = [], injections = [...doses].sort();
@@ -629,6 +679,21 @@
     $('#clinicalSummary').textContent = days.length ? 'Promedio por fecha registrada. Los días se cuentan desde la última fecha de aplicación de Wegovy anotada.' : 'Agregá una medición para ver su evolución.';
   }
   $('#clinicalMetric').addEventListener('change', renderSeries);
+  $('#compareDate').addEventListener('change', renderSeries);
+  function renderBasal() {
+    const sex = $('#basalSex').value, age = $('#basalAge').valueAsNumber, kg = $('#basalWeight').valueAsNumber;
+    const out = $('#basalResult');
+    if (!sex || !Number.isInteger(age) || age < 18 || !(kg > 0) || !$('#basalWeight').validity.valid) {
+      out.textContent = 'Completá los tres campos para ver la estimación.';
+      return;
+    }
+    const equations = sex === 'f' ? [[14.818,486.6],[8.126,845.6],[9.082,658.5]] :
+      [[15.057,692.2],[11.472,873.1],[11.711,587.7]];
+    const [slope, intercept] = equations[age < 30 ? 0 : age < 60 ? 1 : 2];
+    out.textContent = 'Metabolismo basal estimado · ' + number.format(Math.round(slope * kg + intercept)) + ' kcal/día';
+  }
+  $('#basalForm').addEventListener('input', renderBasal);
+  $('#basalForm').addEventListener('submit', e => e.preventDefault());
   window.addEventListener('afterprint', () => $('#clinicalReport').replaceChildren());
   $('#clinicalPrint').addEventListener('click', () => {
     const report = $('#clinicalReport'), title = document.createElement('h1');

@@ -114,6 +114,21 @@
           <button type="button" id="healthToday">Hoy</button>
         </div>
 
+        <details class="chart-card" id="goalCard">
+          <summary>Metas personales</summary>
+          <div id="goalSummary"></div>
+          <button type="button" class="link-btn" data-health-kind="meta">Registrar meta</button>
+        </details>
+        <details class="chart-card" id="basalCard">
+          <summary>Calculadora de metabolismo basal</summary>
+          <form class="health-form" id="basalForm">
+            <label>Peso (kg)<input id="basalWeight" type="number" min="0.01" step="any" required></label>
+            <label>Edad (años cumplidos)<input id="basalAge" type="number" min="18" step="1" required></label>
+            <label>Sexo usado en la ecuación<select id="basalSex" required><option value="">Elegí una opción</option><option value="f">Femenino</option><option value="m">Masculino</option></select></label>
+            <output id="basalResult" aria-live="polite"></output>
+          </form>
+          <p class="health-caption">Estimación para adultos de la energía utilizada en condiciones basales. La actividad diaria se calcula aparte. <a href="https://www.fao.org/4/Y5686e/y5686e07.htm" target="_blank" rel="noopener noreferrer">Ecuaciones de Schofield, tabla 5.2</a></p>
+        </details>
         <section class="health-food">
           <div>
             <h3>Comidas del día</h3>
@@ -179,6 +194,8 @@
         <summary>Evolución de mis mediciones</summary>
         <label>Medición <select id="clinicalMetric"></select></label>
         <p id="clinicalSummary" class="health-caption"></p>
+        <label>Comparar antes y después de esta fecha <input id="compareDate" type="date"></label>
+        <p id="compareResult" class="health-caption" role="status"></p>
         <svg id="clinicalPlot" viewBox="0 0 340 86" role="img" aria-label="Evolución por fecha; valores disponibles en la tabla"><polyline fill="none" stroke="#eccd82" stroke-width="3"></polyline></svg>
         <div class="clinical-table"><table><thead><tr><th>Fecha</th><th>Media del día</th><th>Días desde aplicación</th><th>Cambios de medicación desde la medición anterior</th></tr></thead><tbody id="clinicalSeries"></tbody></table></div>
       </details>
