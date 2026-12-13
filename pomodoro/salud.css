@@ -1,0 +1,96 @@
+.health-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid #ffffff20;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.health-open span { color: #f29eb1; font-size: 22px; }
+.health-sheet {
+  background: radial-gradient(110% 24rem at 92% -6%, #55344c88, transparent 82%);
+}
+.health-sheet [hidden], .health-form [hidden] { display: none; }
+.health-sheet p, .health-form p, .health-sheet figure { margin: 0; }
+.health-weight {
+  padding: 18px;
+  background: linear-gradient(122deg, #383457, #272b4d 78%);
+  border: 1px solid #e5c5fb25;
+  border-radius: var(--radius);
+}
+.health-weight-top, .health-dose, .health-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.health-weight-top img { width: 35%; height: 100px; object-fit: contain; }
+.health-weight-value strong { font-size: clamp(36px, 9vw, 48px); font-weight: 600; }
+.health-weight-value small { color: #dfd4ea; font-size: 19px; }
+.health-caption, #healthTrend figcaption { color: var(--muted); font-size: 14px; line-height: 1.4; }
+#healthTrend { margin-top: 12px; border-top: 1px solid #ffffff16; padding-top: 8px; }
+#healthTrend svg { width: 100%; height: 65px; display: block; }
+#healthTrend figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+#healthTrend figcaption span:last-child { text-align: right; }
+.health-dose {
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid #ffffff12;
+  border-radius: 18px;
+}
+.health-dose b { color: #f5c6d2; text-align: right; white-space: nowrap; }
+.health-add { padding: 4px 0; }
+.health-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.health-kinds button, #healthFilter {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid #ffffff24;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 550;
+  min-height: 44px;
+}
+.health-kinds button:first-child { background: #e8bf62; color: #25213a; }
+#healthFilter { padding: 4px 8px; background: var(--bg); min-height: 36px; font-size: 14px; }
+#healthList { list-style: none; padding: 0; margin: 0; }
+#healthList:empty { display: none; }
+.health-entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  border-top: 1px solid #ffffff15;
+  padding: 12px 0 6px;
+}
+.health-entry + .health-entry { margin-top: 6px; }
+.health-entry strong, .health-entry time { display: block; }
+.health-entry time { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.health-entry p { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 5px; user-select: text; }
+.health-entry button { min-height: 44px; }
+.health-footer { align-items: flex-start; flex-direction: column; gap: 3px; padding: 0 3px; }
+.health-footer button:disabled { color: var(--muted); opacity: .75; }
+.health-feedback { color: #f5d8aa; font-size: 14px; }
+.health-feedback:empty { display: none; }
+.health-form { display: flex; flex-direction: column; gap: 13px; }
+.health-form h2 { margin: 0; color: var(--gold); font-size: 24px; }
+.health-form label { display: grid; gap: 5px; color: var(--text); font-size: 15px; }
+.health-form input, .health-form select, .health-form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid #ffffff26;
+  border-radius: 11px;
+  font: inherit;
+  font-size: 16px;
+}
+.health-form textarea { resize: vertical; }
+.health-form button[type="submit"] { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) {
+  #healthDialog[open] { animation: none; }
+}

@@ -16,12 +16,16 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="salud.css">
 </head>
 <body data-mode="focus">
   <main class="app">
     <header class="top">
       <h1>Foco<small>♥</small></h1>
       <div class="top-actions">
+      <button type="button" id="healthBtn" class="health-open" aria-haspopup="dialog" aria-controls="healthDialog">
+        <span aria-hidden="true">♡</span> Mi salud
+      </button>
       <button id="statsBtn" class="icon-btn" aria-label="Estadísticas">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M5 20a1.5 1.5 0 0 1-1.5-1.5v-6a1.5 1.5 0 0 1 3 0v6A1.5 1.5 0 0 1 5 20zm7 0a1.5 1.5 0 0 1-1.5-1.5v-13a1.5 1.5 0 0 1 3 0v13A1.5 1.5 0 0 1 12 20zm7 0a1.5 1.5 0 0 1-1.5-1.5v-9a1.5 1.5 0 0 1 3 0v9A1.5 1.5 0 0 1 19 20z"/></svg>
       </button>
@@ -79,6 +83,89 @@
       Para instalar en iPhone: toca <b>Compartir</b> <span aria-hidden="true">⎋</span> y luego <b>Agregar a pantalla de inicio</b>.
     </p>
   </main>
+
+  <dialog id="healthDialog" class="stats-dialog" aria-labelledby="healthHeading">
+    <div class="sheet health-sheet">
+      <header class="sheet-top">
+        <h2 id="healthHeading">Mi salud</h2>
+        <form method="dialog"><button class="icon-btn" aria-label="Volver al Pomodoro">✕</button></form>
+      </header>
+
+      <section class="health-weight">
+        <div class="health-weight-top">
+          <div>
+            <h3>Último peso</h3>
+            <p class="health-weight-value"><strong id="healthWeight">—</strong> <small>kg</small></p>
+            <p class="health-caption" id="healthWeightDate">Todavía no hay pesajes.</p>
+          </div>
+          <img src="img/duo-escriben.webp" alt="" width="128" height="100" loading="lazy">
+        </div>
+        <figure id="healthTrend" hidden>
+          <svg viewBox="0 0 360 76" role="img" aria-labelledby="healthTrendTitle" preserveAspectRatio="none">
+            <title id="healthTrendTitle">Evolución del peso</title>
+            <path d="M6 12H354 M6 39H354 M6 66H354" fill="none" stroke="#ffffff18"/>
+            <polyline fill="none" stroke="#eccd82" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points=""/>
+          </svg>
+          <figcaption><span id="healthFrom"></span><span id="healthTo"></span></figcaption>
+        </figure>
+      </section>
+
+      <section class="health-dose">
+        <div><h3>Última aplicación de Wegovy</h3><p id="healthDoseDate" class="health-caption">Todavía no hay aplicaciones.</p></div>
+        <b id="healthDose">—</b>
+      </section>
+
+      <section class="health-add">
+        <h3>Nuevo registro</h3>
+        <div class="health-kinds">
+          <button type="button" data-health-kind="peso">+ Peso</button>
+          <button type="button" data-health-kind="wegovy">+ Wegovy</button>
+          <button type="button" data-health-kind="bienestar">+ Bienestar</button>
+        </div>
+      </section>
+
+      <section class="chart-card health-history">
+        <div class="chart-head">
+          <h3>Historial</h3>
+          <select id="healthFilter" aria-label="Filtrar historial">
+            <option value="">Todo</option><option value="peso">Peso</option>
+            <option value="wegovy">Wegovy</option><option value="bienestar">Bienestar</option>
+          </select>
+        </div>
+        <p class="health-caption" id="healthEmpty">Tus registros van a aparecer acá.</p>
+        <ol id="healthList"></ol>
+        <button type="button" class="link-btn" id="healthMore" hidden>Ver más registros</button>
+      </section>
+      <footer class="health-footer">
+        <p class="health-caption">Tus registros se guardan en este dispositivo.</p>
+        <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial (.csv)</button>
+      </footer>
+      <p id="healthStatus" class="health-feedback" role="status"></p>
+    </div>
+  </dialog>
+
+  <dialog id="healthEditor" aria-labelledby="healthEditorTitle">
+    <form id="healthForm" class="health-form">
+      <header class="sheet-top"><h2 id="healthEditorTitle">Registrar peso</h2>
+        <button type="button" id="healthCancel" class="icon-btn" aria-label="Cancelar">✕</button>
+      </header>
+      <label>Fecha<input type="date" id="healthDate" required></label>
+      <label id="healthAmountRow"><span id="healthAmountLabel">Peso (kg)</span>
+        <input id="healthAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="12">
+      </label>
+      <label id="healthSiteRow" hidden>Lugar de aplicación (opcional)
+        <select id="healthSite"><option value="">Sin anotar</option><option>Abdomen</option><option>Muslo</option><option>Brazo</option><option>Otro</option></select>
+      </label>
+      <label><span id="healthNoteLabel">Nota (opcional)</span>
+        <textarea id="healthNote" rows="3" maxlength="1000"></textarea>
+      </label>
+      <p id="healthFormError" class="health-feedback" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="link-btn danger" id="healthDelete" hidden>Eliminar</button>
+        <button class="ctrl primary small" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="statsDialog" class="stats-dialog">
     <div class="sheet">
@@ -216,5 +303,6 @@
   </dialog>
 
   <script src="app.js"></script>
+  <script src="salud.js"></script>
 </body>
 </html>

@@ -1,10 +1,12 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
-const CACHE = 'foco-v7';
+const CACHE = 'foco-v8';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
+  './salud.css',
+  './salud.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -37,7 +39,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('foco-') && k !== CACHE).map((k) => caches.delete(k))))
   );
   self.clients.claim();
 });

@@ -18,6 +18,12 @@ Temporizador pomodoro instalable en el teléfono (PWA). No necesita Mac ni App S
 - Funciona sin conexión una vez instalada
 - El tiempo se calcula con la hora de fin, así que sigue siendo correcto si sales de la app
 
+## Mi salud
+
+Desde **Mi salud** podés registrar pesajes, aplicaciones de Wegovy y notas de bienestar
+mientras corre el temporizador. Los registros se guardan en el navegador de ese
+dispositivo. Desde el historial podés editarlos, eliminarlos y exportarlos a CSV.
+
 ## Instalar en iPhone
 
 1. Abre la URL de la app en **Safari** (`https://saffranina.github.io/epibot-reloaded-2-electric-boogaloo/`).
