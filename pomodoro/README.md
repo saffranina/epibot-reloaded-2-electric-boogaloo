@@ -41,6 +41,10 @@ Con el último peso y la última altura registrados hasta la fecha elegida, Foco
 calcula el IMC. Desde **Historial completo** podés consultar, editar, eliminar
 y exportar tus registros a CSV. Se guardan en el navegador de este dispositivo.
 
+### Medicación
+
+En **Salud → Medicación** podés registrar tomas, aplicaciones, inicios, cambios de dosis o frecuencia, suspensiones y reinicios. Elegí el medicamento y los mg o ingresá otra dosis. El filtro reúne todos los eventos de un mismo medicamento por fecha. Las compras nuevas usan pesos uruguayos (UYU) por defecto.
+
 ## Instalar en iPhone
 
 1. Abre la URL de la app en **Safari** (`https://saffranina.github.io/epibot-reloaded-2-electric-boogaloo/`).
