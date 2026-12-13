@@ -195,6 +195,10 @@
       <label id="healthAmountRow"><span id="healthAmountLabel">Peso (kg)</span>
         <input id="healthAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="12">
       </label>
+      <div id="mealCalculator" hidden>
+        <ul id="mealParts" aria-label="Ingredientes de la comida"></ul>
+        <button type="button" id="ingredientAdd" class="ingredient-add" aria-haspopup="dialog">Calcular con ingredientes</button>
+      </div>
       <label id="healthDiastolicRow" hidden>Diastólica (mmHg)
         <input type="text" inputmode="numeric" maxlength="3" id="healthDiastolic">
       </label>
@@ -208,6 +212,40 @@
       <div class="dialog-actions">
         <button type="button" class="link-btn danger" id="healthDelete" hidden>Eliminar</button>
         <button class="ctrl primary small" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ingredientDialog" aria-labelledby="ingredientTitle">
+    <form id="ingredientForm" class="health-form">
+      <header class="sheet-top"><h2 id="ingredientTitle">Agregar ingrediente</h2>
+        <button type="button" id="ingredientCancel" class="icon-btn" aria-label="Cancelar ingrediente">✕</button>
+      </header>
+      <label>Fuente
+        <select id="ingredientSource"><option value="sara">Tabla de alimentos</option><option value="label">Etiqueta de mi producto</option></select>
+      </label>
+      <div id="catalogFields">
+        <label>Alimento<select id="ingredientFood" required></select></label>
+        <p class="health-caption"><span id="ingredientReference">Valores por 100 g de parte comestible.</span> <a href="https://iah.salud.gob.ar/doc/720.pdf" target="_blank" rel="noopener noreferrer">Tabla SARA 2</a></p>
+      </div>
+      <fieldset id="labelFields" hidden disabled>
+        <label>Nombre del producto<input id="ingredientName" maxlength="80" required></label>
+        <label>Unidad de la etiqueta
+          <select id="ingredientUnit"><option value="portion">Porciones</option><option value="g">Gramos</option><option value="ml">Mililitros</option></select>
+        </label>
+        <label id="ingredientBaseRow"><span id="ingredientBaseLabel">Cantidad de referencia</span>
+          <input id="ingredientBase" inputmode="decimal" maxlength="12" required>
+        </label>
+        <label><span id="ingredientKcalLabel">Kcal por porción</span><input id="ingredientKcal" inputmode="decimal" maxlength="12" required></label>
+      </fieldset>
+      <label><span id="ingredientQtyLabel">Cantidad que comiste (g)</span>
+        <input id="ingredientQty" inputmode="decimal" maxlength="12" required>
+      </label>
+      <p class="ingredient-preview" aria-live="polite"><span>Aporte estimado</span> <strong id="ingredientPreview">—</strong></p>
+      <p id="ingredientReplaces" class="health-caption" hidden>El total de los ingredientes reemplaza las kcal que anotaste a mano.</p>
+      <div class="dialog-actions">
+        <button type="button" id="ingredientRemove" class="link-btn danger" hidden>Quitar</button>
+        <button type="submit" id="ingredientApply" class="ctrl primary small">Agregar</button>
       </div>
     </form>
   </dialog>
@@ -348,6 +386,7 @@
   </dialog>
 
   <script src="app.js"></script>
+  <script src="calorias.js"></script>
   <script src="salud.js"></script>
 </body>
 </html>

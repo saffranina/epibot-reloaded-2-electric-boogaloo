@@ -95,7 +95,7 @@
 
   function entryTitle(entry) {
     const type = types[entry.kind];
-    const label = entry.meal || (entry.kind === 'comida' && !entry.note ? 'Energía' : type.label);
+    const label = entry.meal || (entry.kind === 'comida' && !entry.note && !entry.ingredients?.length ? 'Energía' : type.label);
     if (entry.kind === 'presion') return label + ' · ' + entry.value + '/' + entry.diastolic + ' mmHg';
     if (entry.value == null) return label;
     const unit = entry.value === 1 && type.singular ? type.singular : type.unit;
@@ -122,6 +122,19 @@
       date.dateTime = entry.date;
       date.textContent = [formatDate(entry.date), entry.time, entry.site].filter(Boolean).join(' · ');
       info.append(title, date);
+      if (entry.ingredients?.length) {
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = 'Ver ingredientes (' + entry.ingredients.length + ')';
+        const ingredients = document.createElement('ul');
+        for (const part of entry.ingredients) {
+          const item = document.createElement('li');
+          item.textContent = mealCalculator.describe(part);
+          ingredients.append(item);
+        }
+        details.append(summary, ingredients);
+        info.append(details);
+      }
       if (entry.note) {
         const detail = document.createElement('p');
         detail.textContent = entry.note;
@@ -142,7 +155,7 @@
     const throughDay = entries.filter((entry) => entry.date <= selectedDay);
     const daily = throughDay.filter((entry) => entry.date === selectedDay);
     const food = daily.filter((entry) => entry.kind === 'comida');
-    const meals = food.filter((entry) => entry.meal || entry.note);
+    const meals = food.filter((entry) => entry.meal || entry.note || entry.ingredients?.length);
     const counted = food.filter((entry) => entry.value != null);
     const sum = (items) => items.reduce((total, entry) => total + entry.value, 0);
     $('#healthKcal').textContent = counted.length ? number.format(sum(counted)) : '—';
@@ -226,6 +239,7 @@
     amount.inputMode = spec.integer ? 'numeric' : 'decimal';
     amount.maxLength = kind === 'presion' ? 3 : 12;
     amount.value = entry?.value != null ? decimalNumber.format(entry.value) : '';
+    mealCalculator.reset(isMeal, entry?.ingredients);
     $('#healthSiteRow').hidden = !isDose;
     site.value = entry?.site || '';
     note.required = kind === 'bienestar';
@@ -276,7 +290,10 @@
       if (!stillCurrent(key)) return;
       const entry = { kind, date: dateField.value, value, site: kind === 'wegovy' ? site.value : '',
         time: spec.daily ? '' : timeField.value, note: note.value.trim(), created: editing?.created ?? Date.now() };
-      if (kind === 'comida') entry.meal = meal.value;
+      if (kind === 'comida') {
+        entry.meal = meal.value;
+        if (mealCalculator.ingredients.length) entry.ingredients = mealCalculator.ingredients;
+      }
       if (kind === 'presion') entry.diastolic = Number(diastolic.value);
       localStorage.setItem(key, JSON.stringify(entry));
     } catch {
@@ -314,7 +331,7 @@
     if ($('#healthExport').disabled) return;
     const rows = [['Fecha', 'Registro', 'Peso (kg)', 'Dosis aplicada (mg)', 'Lugar de aplicación', 'Nota',
       'Hora', 'Comida', 'kcal', 'Vasos de agua', 'Cafés', 'Pasos del día', 'Sueño (h)', 'Sistólica (mmHg)',
-      'Diastólica (mmHg)', 'Altura (cm)', 'IMC (kg/m²)']];
+      'Diastólica (mmHg)', 'Altura (cm)', 'IMC (kg/m²)', 'Ingredientes de la comida']];
     const heights = new Map();
     for (const item of entries) {
       if (item.kind === 'altura' && !heights.has(item.date)) heights.set(item.date, item.value);
@@ -328,7 +345,8 @@
         entry.time || '', entry.meal || '', forKind('comida'), forKind('agua'), forKind('cafe'), forKind('pasos'),
         forKind('sueno'), forKind('presion'), entry.diastolic ?? '',
         entry.kind === 'peso' && height ? decimalNumber.format(height) : forKind('altura'),
-        entry.kind === 'peso' && height ? bmi(entry.value, height) : '']);
+        entry.kind === 'peso' && height ? bmi(entry.value, height) : '',
+        (entry.ingredients || []).map(mealCalculator.describe).join(' · ')]);
     }
     const csv = rows.map((row) => row.map(csvCell).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));

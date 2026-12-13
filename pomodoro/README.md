@@ -25,6 +25,12 @@ cafés, pasos, sueño, presión arterial, peso, aplicaciones de Wegovy y cómo t
 El agua y el café se suman con un toque. Los pasos y las horas de sueño se cargan
 como totales del día y se pueden corregir. Las kcal de cada entrada son opcionales.
 
+En **Comida o kcal → Calcular con ingredientes**, elegí un alimento y anotá los
+gramos que comiste. También podés usar una etiqueta e ingresar sus kcal por porción
+y la cantidad consumida, en porciones, gramos o mililitros. Foco suma los aportes
+y guarda el detalle cuando guardás la comida. El catálogo funciona sin conexión
+y usa valores por 100 g de porción comestible de la [Tabla SARA 2 del Ministerio de Salud](https://iah.salud.gob.ar/doc/720.pdf).
+
 Con el último peso y la última altura registrados hasta la fecha elegida, Foco
 calcula el IMC. Desde **Historial completo** podés consultar, editar, eliminar
 y exportar tus registros a CSV. Se guardan en el navegador de este dispositivo.
