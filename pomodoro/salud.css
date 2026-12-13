@@ -168,3 +168,6 @@ main.health-page { height: auto; min-height: 100vh; }
   body:has(#clinicalReport h1) > :not(#clinicalReport) { display: none !important; }
   #clinicalReport:has(h1) { display: block; color: black; background: white; padding: 1em; font: 12pt system-ui; white-space: pre-line; }
 }
+#medFields { display: grid; gap: 12px; }
+#medFields[hidden], #medPanel[hidden] { display: none; }
+.health-sheet .health-views { grid-template-columns: repeat(3,minmax(0,1fr)); }

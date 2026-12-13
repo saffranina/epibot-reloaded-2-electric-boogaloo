@@ -98,8 +98,14 @@
 
       <nav class="health-views" aria-label="Vistas de Mi salud">
         <button type="button" id="healthDiaryBtn" aria-pressed="true">Diario</button>
+        <button type="button" id="medTab" aria-pressed="false">Medicación</button>
         <button type="button" id="healthHistoryBtn" aria-pressed="false">Historial completo</button>
       </nav>
+      <section id="medPanel" class="chart-card" hidden>
+        <h3>Mi medicación</h3>
+        <button type="button" class="ctrl primary small" data-health-kind="medicacion">Registrar toma o cambio</button>
+        <label>Ver medicamento <select id="medFilter"></select></label>
+      </section>
       <div id="healthDaily">
         <div class="health-calendar">
           <button type="button" id="healthPrev" aria-label="Día anterior">‹</button>
@@ -133,7 +139,7 @@
           <div class="health-kinds">
             <button type="button" data-health-kind="peso">+ Peso</button>
             <button type="button" data-health-kind="presion">+ Presión</button>
-            <button type="button" data-health-kind="wegovy">+ Wegovy</button>
+            <button type="button" data-health-kind="medicacion">+ Medicación</button>
             <button type="button" data-health-kind="bienestar">+ Bienestar</button>
           </div>
           <p class="health-caption" id="healthPressure"></p>
@@ -162,7 +168,7 @@
         </section>
 
         <section class="health-dose">
-          <div><h3>Última aplicación de Wegovy</h3><p id="healthDoseDate" class="health-caption">Todavía no hay aplicaciones.</p></div>
+          <div><h3>Último registro de medicación</h3><select id="medSummary" aria-label="Medicamento del resumen"></select><p id="healthDoseDate" class="health-caption"></p></div>
           <b id="healthDose">—</b>
         </section>
 
@@ -174,7 +180,7 @@
         <label>Medición <select id="clinicalMetric"></select></label>
         <p id="clinicalSummary" class="health-caption"></p>
         <svg id="clinicalPlot" viewBox="0 0 340 86" role="img" aria-label="Evolución por fecha; valores disponibles en la tabla"><polyline fill="none" stroke="#eccd82" stroke-width="3"></polyline></svg>
-        <div class="clinical-table"><table><thead><tr><th>Fecha</th><th>Media del día</th><th>Días desde aplicación</th></tr></thead><tbody id="clinicalSeries"></tbody></table></div>
+        <div class="clinical-table"><table><thead><tr><th>Fecha</th><th>Media del día</th><th>Días desde aplicación</th><th>Cambios de medicación desde la medición anterior</th></tr></thead><tbody id="clinicalSeries"></tbody></table></div>
       </details>
       <section class="chart-card health-history">
         <div class="chart-head">
@@ -203,6 +209,14 @@
         <button type="button" id="healthCancel" class="icon-btn" aria-label="Cancelar">✕</button>
       </header>
       <label>Fecha<input type="date" id="healthDate" required></label>
+      <datalist id="knownMeds"></datalist>
+      <div id="medFields" hidden>
+        <label>Medicamento<select id="medName"></select></label>
+        <label id="medOtherRow" hidden>Nombre del medicamento<input id="medOther" maxlength="80"></label>
+        <label>Qué registrás<select id="medEvent"><option>Toma o aplicación</option><option>Inicio</option><option>Cambio de dosis</option><option>Cambio de frecuencia</option><option>Suspensión</option><option>Reinicio</option></select></label>
+        <label id="medDoseRow">Dosis (mg)<select id="medDose"></select></label>
+        <label>Frecuencia anotada (opcional)<input id="medFrequency" maxlength="100"></label>
+      </div>
       <label id="healthTimeRow">Hora (opcional)<input type="time" id="healthTime"></label>
       <label id="healthMealRow" hidden>Comida
         <select id="healthMeal"><option value="">Sin especificar</option><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Colación</option></select>

@@ -26,6 +26,7 @@
     laboratorio: { label: 'Laboratorio' },
     evento: { label: 'Evento clínico' },
     compra: { label: 'Compra de medicación' },
+    medicacion: { label: 'Medicación', field: 'Dosis registrada (mg)', unit: 'mg' },
   };
   // Los campos son opcionales. Un cero explícito y una respuesta en blanco
   // tienen significados distintos en el diario.
@@ -45,7 +46,7 @@
     ciclo: [['Sangrado', ['Ninguno', 'Manchado', 'Leve', 'Moderado', 'Abundante']], scale('Dolor menstrual')],
     laboratorio: [['Análisis'], ['Resultado'], ['Unidad'], ['Intervalo de referencia del laboratorio']],
     evento: [['Tipo de evento', ['Enfermedad', 'Estudio de imagen', 'Tratamiento', 'Consulta', 'Otro']], ['Descripción']],
-    compra: [['Medicamento'], measure('Importe pagado'), ['Moneda', ['ARS', 'EUR', 'USD']]],
+    compra: [['Medicamento'], measure('Importe pagado'), ['Moneda', ['UYU', 'ARS', 'EUR', 'USD']]],
     wegovy: [['Lote'], ['Vencimiento', 'date'], ['Próxima aplicación anotada', 'date'], count('Dosis restantes en la pluma'), ['Reacción observada'],
       scale('Intensidad de la reacción'), measure('Duración de la reacción (h)'), ['Medicación concomitante']],
     presion: [count('Frecuencia cardíaca (lpm)')],
@@ -60,7 +61,7 @@
       const field = document.createElement(choices ? 'select' : 'input');
       if (choices) {
         field.add(new Option('Sin anotar', ''));
-        for (const choice of type) field.add(new Option(choice, choice));
+        for (const choice of type) field.add(new Option(choice === 'UYU' ? 'UYU · Peso uruguayo' : choice, choice));
       } else {
         field.type = type || 'text';
         field.maxLength = 180;
@@ -69,7 +70,8 @@
         if (step != null) field.step = step;
       }
       field.dataset.measure = label;
-      field.value = saved[label] ?? '';
+      field.value = saved[label] ?? (label === 'Moneda' ? 'UYU' : '');
+      if (kind === 'compra' && label === 'Medicamento') field.setAttribute('list', 'knownMeds');
       wrapper.append(label, field);
       container.append(wrapper);
     }
@@ -103,6 +105,43 @@
   let editing = null;
   let selectedDay = todayKey();
   let allDates = false;
+  let medicationView = false;
+  const strengths = new Map([['Wegovy',[0.25,0.5,1,1.7,2.4]], ['Esomeprazol',[20,40]], ['Enalapril',[2.5,5,10,20]]]);
+  const isMed = (entry) => entry.kind === 'wegovy' || entry.kind === 'medicacion';
+  const medName = (entry) => entry.kind === 'wegovy' ? 'Wegovy' : entry.drug;
+  function knownMeds() {
+    return [...new Set([...strengths.keys(), ...entries.filter(isMed).map(medName).filter(Boolean)])];
+  }
+  function medOptions(select, options, first) {
+    select.replaceChildren(new Option(first, ''), ...options.map((n) => new Option(n, n)));
+  }
+  function doseOptions(value) {
+    const name = $('#medName').value, select = $('#medDose');
+    const previous = entries.filter((e) => isMed(e) && medName(e) === name && e.value > 0).map((e) => e.value);
+    const doses = [...new Set([...(strengths.get(name) || []), ...previous, ...(value > 0 ? [value] : [])])].sort((a,b) => a-b);
+    select.replaceChildren(new Option('Elegí los mg', ''), ...doses.map(n => new Option(number.format(n) + ' mg', String(n))), new Option('Otra dosis…', 'other'));
+    select.value = value > 0 ? String(value) : '';
+  }
+  function syncMedication(resetClinical) {
+    const drug = $('#medName').value, action = $('#medEvent').value;
+    const injection = drug === 'Wegovy' && action === 'Toma o aplicación';
+    const suspended = action === 'Suspensión';
+    const customDose = !suspended && $('#medDose').value === 'other';
+    kind = injection ? 'wegovy' : 'medicacion';
+    $('#medOtherRow').hidden = drug !== 'other';
+    $('#medOther').required = drug === 'other';
+    $('#medDoseRow').hidden = suspended;
+    $('#medDose').required = !suspended;
+    $('#healthAmountRow').hidden = !customDose;
+    $('#healthAmountLabel').textContent = 'Otra dosis (mg)';
+    amount.required = customDose;
+    if (!customDose) amount.value = suspended ? '' : $('#medDose').value;
+    $('#healthSiteRow').hidden = !injection;
+    if (resetClinical) clinicalForm(kind, editing?.measures);
+  }
+  $('#medName').addEventListener('change', () => { doseOptions(null); syncMedication(true); });
+  $('#medEvent').addEventListener('change', () => syncMedication(true));
+  $('#medDose').addEventListener('change', () => { amount.value = ''; amount.setCustomValidity(''); syncMedication(false); });
 
   function readEntries() {
     const result = [];
@@ -151,6 +190,7 @@
   }
 
   function entryTitle(entry) {
+    if (isMed(entry)) return [medName(entry), entry.action || 'Aplicación', entry.value != null ? number.format(entry.value) + ' mg' : '', entry.frequency].filter(Boolean).join(' · ');
     const type = types[entry.kind];
     const label = entry.meal || (entry.kind === 'comida' && !entry.note && !entry.ingredients?.length ? 'Energía' : type.label);
     if (entry.kind === 'presion') return label + ' · ' + entry.value + '/' + entry.diastolic + ' mmHg';
@@ -161,7 +201,8 @@
 
   function renderHistory() {
     const visible = entries.filter((entry) =>
-      (allDates || entry.date === selectedDay) && (!filter.value || entry.kind === filter.value)
+      (allDates || entry.date === selectedDay) && (!filter.value || entry.kind === filter.value) &&
+      (!medicationView || (isMed(entry) && (!$('#medFilter').value || medName(entry) === $('#medFilter').value)))
     );
     $('#healthEmpty').hidden = visible.length > 0;
     $('#healthEmpty').textContent = filter.value ? 'No hay registros de este tipo.' :
@@ -237,13 +278,16 @@
       pressure.diastolic + ' mmHg' + (pressure.time ? ' · ' + pressure.time : '') : '';
     const weight = throughDay.find((entry) => entry.kind === 'peso');
     const height = throughDay.find((entry) => entry.kind === 'altura');
-    const dose = throughDay.find((entry) => entry.kind === 'wegovy');
+    const summary = $('#medSummary'), selected = summary.value || 'Wegovy';
+    summary.replaceChildren(...knownMeds().map(n => new Option(n,n)));
+    summary.value = selected;
+    const dose = throughDay.find((entry) => isMed(entry) && medName(entry) === selected);
     $('#healthWeight').textContent = weight ? number.format(weight.value) : '—';
     $('#healthWeightDate').textContent = weight ? formatDate(weight.date) : 'Todavía no hay pesajes.';
     $('#healthBmi').textContent = weight && height ? bmi(weight.value, height.value) : '—';
     $('#healthHeight').textContent = height ? 'Altura · ' + number.format(height.value) + ' cm' : 'Cargar altura';
-    $('#healthDose').textContent = dose ? number.format(dose.value) + ' mg' : '—';
-    $('#healthDoseDate').textContent = dose ? formatDate(dose.date) : 'Todavía no hay aplicaciones.';
+    $('#healthDose').textContent = dose?.value != null ? number.format(dose.value) + ' mg' : '—';
+    $('#healthDoseDate').textContent = dose ? formatDate(dose.date) + ' · ' + (dose.action || 'Aplicación') : 'Todavía no hay registros.';
     if (dose?.measures?.['Próxima aplicación anotada']) $('#healthDoseDate').textContent += ' · Próxima anotada: ' + formatDate(dose.measures['Próxima aplicación anotada']);
     const costs = new Map();
     $('#healthCosts').hidden = allDates;
@@ -262,18 +306,24 @@
   function refresh(message = '') {
     try {
       entries = readEntries();
+      $('#knownMeds').replaceChildren(...knownMeds().map(n => new Option(n,n)));
+      $('#medPanel').hidden = !medicationView;
+      filter.hidden = medicationView;
+      const medFilter = $('#medFilter'), prior = medFilter.value;
+      medOptions(medFilter, knownMeds(), 'Todos'); medFilter.value = knownMeds().includes(prior) ? prior : '';
+      $('#medTab').setAttribute('aria-pressed', String(medicationView));
       $('#healthDaily').hidden = allDates;
       $('#healthCosts').hidden = allDates;
-      $('#healthHistoryBtn').setAttribute('aria-pressed', String(allDates));
+      $('#healthHistoryBtn').setAttribute('aria-pressed', String(allDates && !medicationView));
       $('#healthDiaryBtn').setAttribute('aria-pressed', String(!allDates));
-      $('#healthListTitle').textContent = allDates ? 'Todos los registros' : 'Registros del día';
+      $('#healthListTitle').textContent = medicationView ? 'Historial de medicación' : allDates ? 'Todos los registros' : 'Registros del día';
       dayPicker.value = selectedDay;
       dayPicker.max = todayKey();
       $('#healthNext').disabled = selectedDay >= dayPicker.max;
       if (!allDates) renderDay();
       renderHistory();
-      $('#clinicalTrends').hidden = !allDates;
-      if (allDates) renderSeries();
+      $('#clinicalTrends').hidden = !allDates || medicationView;
+      if (allDates && !medicationView) renderSeries();
       $('#healthExport').disabled = !entries.length;
       status.textContent = message;
     } catch {
@@ -318,6 +368,22 @@
     $('#healthNoteLabel').textContent = isMeal ? '¿Qué comiste? (opcional)' : note.required ? '¿Cómo te sentiste?' : 'Nota (opcional)';
     note.value = entry?.note || '';
     clinicalForm(kind, entry?.measures);
+    const med = kind === 'medicacion' || isDose;
+    $('#medFields').hidden = !med;
+    for (const field of $('#medFields').querySelectorAll('input,select')) field.disabled = !med;
+    if (med) {
+      $('#healthEditorTitle').textContent = entry ? 'Editar registro de medicación' : 'Registrar medicación';
+      const select = $('#medName');
+      medOptions(select, knownMeds(), 'Elegí un medicamento');
+      select.add(new Option('Otro medicamento…','other'));
+      select.required = true;
+      select.value = entry ? medName(entry) : medicationView ? $('#medFilter').value : '';
+      $('#medEvent').value = entry?.action || 'Toma o aplicación';
+      $('#medFrequency').value = entry?.frequency || '';
+      doseOptions(entry?.value);
+      syncMedication(false);
+      if (!entry && medicationView) dateField.value = todayKey();
+    }
     $('#healthDelete').hidden = !entry;
     editor.showModal();
   }
@@ -335,6 +401,14 @@
     const numeric = amount.value.trim();
     const measures = Object.fromEntries([...form.querySelectorAll('[data-measure]')]
       .filter((field) => field.value.trim()).map((field) => [field.dataset.measure, field.value.trim()]));
+    const med = !$('#medFields').hidden;
+    let drug = $('#medName').value;
+    if (med && drug === 'other') {
+      drug = $('#medOther').value.trim();
+      if (!drug) { formError.textContent = 'Escribí el nombre del medicamento.'; return; }
+      drug = knownMeds().find(n => n.toLocaleLowerCase() === drug.toLocaleLowerCase()) || drug;
+      if (drug === 'Wegovy' && $('#medEvent').value === 'Toma o aplicación') kind = 'wegovy';
+    }
     if (clinical[kind] && !spec.field && !Object.keys(measures).length && !note.value.trim()) {
       formError.textContent = 'Completá una medición o escribí una nota.';
       return;
@@ -378,6 +452,11 @@
         if (mealCalculator.ingredients.length) entry.ingredients = mealCalculator.ingredients;
       }
       if (kind === 'presion') entry.diastolic = Number(diastolic.value);
+      if (med) {
+        entry.drug = drug;
+        entry.action = $('#medEvent').value;
+        entry.frequency = $('#medFrequency').value.trim();
+      }
       if (Object.keys(measures).length) entry.measures = measures;
       localStorage.setItem(key, JSON.stringify(entry));
     } catch {
@@ -385,6 +464,7 @@
       return;
     }
     editor.close();
+    if (medicationView && $('#medFilter').value && $('#medFilter').value !== drug) $('#medFilter').value = '';
     if (!allDates) selectedDay = dateField.value;
     if (filter.value && filter.value !== kind) filter.value = '';
     refresh('Registro guardado.');
@@ -415,7 +495,8 @@
     if ($('#healthExport').disabled) return;
     const rows = [['Fecha', 'Registro', 'Peso (kg)', 'Dosis aplicada (mg)', 'Lugar de aplicación', 'Nota',
       'Hora', 'Comida', 'kcal', 'Vasos de agua', 'Cafés', 'Pasos del día', 'Sueño (h)', 'Sistólica (mmHg)',
-      'Diastólica (mmHg)', 'Altura (cm)', 'IMC (kg/m²)', 'Ingredientes de la comida', 'Detalle clínico']];
+      'Diastólica (mmHg)', 'Altura (cm)', 'IMC (kg/m²)', 'Ingredientes de la comida', 'Detalle clínico',
+      'Medicamento', 'Evento de medicación', 'Dosis anotada (mg)', 'Frecuencia anotada']];
     const heights = new Map();
     for (const item of entries) {
       if (item.kind === 'altura' && !heights.has(item.date)) heights.set(item.date, item.value);
@@ -430,7 +511,9 @@
         forKind('sueno'), forKind('presion'), entry.diastolic ?? '',
         entry.kind === 'peso' && height ? decimalNumber.format(height) : forKind('altura'),
         entry.kind === 'peso' && height ? bmi(entry.value, height) : '',
-        (entry.ingredients || []).map(mealCalculator.describe).join(' · '), clinicalText(entry)]);
+        (entry.ingredients || []).map(mealCalculator.describe).join(' · '), clinicalText(entry),
+        isMed(entry) ? medName(entry) : '', isMed(entry) ? entry.action || 'Aplicación' : '',
+        isMed(entry) ? decimal : '', entry.frequency || '']);
     }
     const csv = rows.map((row) => row.map(csvCell).join(';')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
@@ -450,7 +533,8 @@
     refresh();
   }
 
-  function showView(history) {
+  function showView(history, meds = false) {
+    medicationView = meds;
     allDates = history;
     filter.value = '';
     limit = 10;
@@ -519,12 +603,20 @@
     const rows = $('#clinicalSeries');
     rows.replaceChildren();
     const points = [], injections = [...doses].sort();
+    const changes = entries.filter(e => isMed(e) && e.action && e.action !== 'Toma o aplicación').reverse();
+    let nextChange = 0;
     let doseIndex = -1;
     for (const [day, {sum, count}] of days) {
       const value = sum / count, t = Date.parse(day);
       while (injections[doseIndex + 1] && injections[doseIndex + 1] <= day) doseIndex++;
       const row = rows.insertRow();
       for (const cell of [formatDate(day), number.format(+value.toFixed(2)), doseIndex < 0 ? '—' : (t - Date.parse(injections[doseIndex])) / 86400000]) row.insertCell().textContent = cell;
+      const notes = [];
+      while (nextChange < changes.length && changes[nextChange].date <= day) {
+        const change = changes[nextChange++];
+        notes.push(formatDate(change.date) + ' · ' + entryTitle(change));
+      }
+      row.insertCell().textContent = notes.join(' / ') || '—';
       points.push([t, value]);
     }
     const plot = $('#clinicalPlot');
@@ -551,6 +643,9 @@
     window.print();
   });
   $('#healthDiaryBtn').addEventListener('click', () => showView(false));
+  $('#medTab').addEventListener('click', () => showView(true, true));
+  $('#medSummary').addEventListener('change', renderDay);
+  $('#medFilter').addEventListener('change', () => { limit = 10; renderHistory(); });
   $('#healthHistoryBtn').addEventListener('click', () => showView(true));
   dayPicker.addEventListener('change', () => showDay(dayPicker.value));
   $('#healthPrev').addEventListener('click', () => showDay(dayKey(addDays(parseKey(selectedDay), -1))));
