@@ -148,3 +148,23 @@
 @media (prefers-reduced-motion: reduce) {
   #healthDialog[open] { animation: none; }
 }
+.app[hidden], .health-page[hidden] { display: none; }
+.home-page { padding-top: max(12vh, 48px); }
+.home-page h1 { color: var(--gold); font-size: 38px; margin: 0 0 10px; }
+.home-page nav, #clinicalFields { display: grid; gap: 12px; }
+#clinicalFields:empty { display: none; }
+.home-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 140px; padding: 18px; border-radius: 22px; background: linear-gradient(125deg,#493447,#252c50); border: 1px solid #ffffff25; color: var(--text); text-decoration: none; }
+.home-health { background: linear-gradient(125deg,#28454c,#242b46); }
+.home-card strong, .home-card small { display: block; }
+.home-card strong { font-size: 32px; }
+.home-card small { margin-top: 6px; color: #dedced; }
+.home-card img { width: 33%; height: 92px; object-fit: contain; }
+.home-back { display: inline-flex; align-items: center; min-height: 42px; padding: 0 12px; border-radius: 14px; background: var(--surface); color: var(--gold); text-decoration: none; }
+main.health-page { height: auto; min-height: 100vh; }
+.clinical-table { overflow: auto; max-height: 16rem; }
+.clinical-table table { width: 100%; font-size: 14px; text-align: left; }
+#clinicalMetric { max-width: 100%; }
+@media print {
+  body:has(#clinicalReport h1) > :not(#clinicalReport) { display: none !important; }
+  #clinicalReport:has(h1) { display: block; color: black; background: white; padding: 1em; font: 12pt system-ui; white-space: pre-line; }
+}

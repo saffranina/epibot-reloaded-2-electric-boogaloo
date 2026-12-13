@@ -20,6 +20,12 @@ Temporizador pomodoro instalable en el teléfono (PWA). No necesita Mac ni App S
 
 ## Mi salud
 
+La pantalla de inicio tiene dos accesos, **Foco** y **Salud**. Desde cualquiera
+podés volver con **Inicio**. El temporizador mantiene la hora de finalización.
+Salud reúne el diario, el seguimiento de síntomas y las mediciones. Desde
+**Historial completo → Evolución de mis mediciones** podés explorar una serie
+por fecha. El informe se puede imprimir o guardar en PDF desde el navegador.
+
 En **Mi salud → Diario**, elegí una fecha para anotar comidas, kcal, vasos de agua,
 cafés, pasos, sueño, presión arterial, peso, aplicaciones de Wegovy y cómo te sentiste.
 El agua y el café se suman con un toque. Los pasos y las horas de sueño se cargan

@@ -1,5 +1,5 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
-const CACHE = 'foco-v10';
+const CACHE = 'foco-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -76,7 +76,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: 'window' }).then((clients) =>
-      clients.length ? clients[0].focus() : self.clients.openWindow('./')
+      clients.length ? clients[0].focus() : self.clients.openWindow('./#foco')
     )
   );
 });

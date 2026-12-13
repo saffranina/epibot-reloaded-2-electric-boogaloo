@@ -19,13 +19,18 @@
   <link rel="stylesheet" href="salud.css">
 </head>
 <body data-mode="focus">
-  <main class="app">
+  <main id="homePage" class="app home-page">
+    <h1 tabindex="-1">Inicio</h1>
+    <nav aria-label="Secciones">
+      <a class="home-card" href="#foco"><span><strong>Foco</strong><small>Pomodoro, tareas y estadísticas</small></span><img src="img/duo-escriben.webp" alt=""></a>
+      <a class="home-card home-health" href="#salud"><span><strong>Salud</strong><small>Diario, mediciones y tratamiento</small></span><img src="img/duo-corazon.webp" alt=""></a>
+    </nav>
+  </main>
+  <main class="app" id="focusPage" hidden>
     <header class="top">
       <h1>Foco<small>♥</small></h1>
       <div class="top-actions">
-      <button type="button" id="healthBtn" class="health-open" aria-haspopup="dialog" aria-controls="healthDialog">
-        <span aria-hidden="true">♡</span> Mi salud
-      </button>
+      <a href="#inicio" class="home-back">‹ Inicio</a>
       <button id="statsBtn" class="icon-btn" aria-label="Estadísticas">
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M5 20a1.5 1.5 0 0 1-1.5-1.5v-6a1.5 1.5 0 0 1 3 0v6A1.5 1.5 0 0 1 5 20zm7 0a1.5 1.5 0 0 1-1.5-1.5v-13a1.5 1.5 0 0 1 3 0v13A1.5 1.5 0 0 1 12 20zm7 0a1.5 1.5 0 0 1-1.5-1.5v-9a1.5 1.5 0 0 1 3 0v9A1.5 1.5 0 0 1 19 20z"/></svg>
       </button>
@@ -84,11 +89,11 @@
     </p>
   </main>
 
-  <dialog id="healthDialog" class="stats-dialog" aria-labelledby="healthHeading">
+  <main id="healthDialog" class="stats-dialog health-page" aria-labelledby="healthHeading" hidden>
     <div class="sheet health-sheet">
       <header class="sheet-top">
         <h2 id="healthHeading">Mi salud</h2>
-        <form method="dialog"><button class="icon-btn" aria-label="Volver al Pomodoro">✕</button></form>
+        <a href="#inicio" class="home-back">‹ Inicio</a>
       </header>
 
       <nav class="health-views" aria-label="Vistas de Mi salud">
@@ -163,6 +168,14 @@
 
       </div>
 
+      <p id="healthCosts" class="health-caption"></p>
+      <details id="clinicalTrends" class="chart-card" hidden>
+        <summary>Evolución de mis mediciones</summary>
+        <label>Medición <select id="clinicalMetric"></select></label>
+        <p id="clinicalSummary" class="health-caption"></p>
+        <svg id="clinicalPlot" viewBox="0 0 340 86" role="img" aria-label="Evolución por fecha; valores disponibles en la tabla"><polyline fill="none" stroke="#eccd82" stroke-width="3"></polyline></svg>
+        <div class="clinical-table"><table><thead><tr><th>Fecha</th><th>Media del día</th><th>Días desde aplicación</th></tr></thead><tbody id="clinicalSeries"></tbody></table></div>
+      </details>
       <section class="chart-card health-history">
         <div class="chart-head">
           <h3 id="healthListTitle">Registros del día</h3>
@@ -177,11 +190,13 @@
       <footer class="health-footer">
         <p class="health-caption">Tus registros se guardan en este dispositivo.</p>
         <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial completo (.csv)</button>
+        <button type="button" class="link-btn" id="clinicalPrint">Imprimir informe / guardar PDF</button>
       </footer>
       <p id="healthStatus" class="health-feedback" role="status"></p>
     </div>
-  </dialog>
+  </main>
 
+  <article id="clinicalReport" hidden></article>
   <dialog id="healthEditor" aria-labelledby="healthEditorTitle">
     <form id="healthForm" class="health-form">
       <header class="sheet-top"><h2 id="healthEditorTitle">Registrar peso</h2>
@@ -208,6 +223,7 @@
       <label><span id="healthNoteLabel">Nota (opcional)</span>
         <textarea id="healthNote" rows="3" maxlength="1000"></textarea>
       </label>
+      <div id="clinicalFields"></div>
       <p id="healthFormError" class="health-feedback" role="alert"></p>
       <div class="dialog-actions">
         <button type="button" class="link-btn danger" id="healthDelete" hidden>Eliminar</button>
