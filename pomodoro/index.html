@@ -91,45 +91,83 @@
         <form method="dialog"><button class="icon-btn" aria-label="Volver al Pomodoro">✕</button></form>
       </header>
 
-      <section class="health-weight">
-        <div class="health-weight-top">
+      <nav class="health-views" aria-label="Vistas de Mi salud">
+        <button type="button" id="healthDiaryBtn" aria-pressed="true">Diario</button>
+        <button type="button" id="healthHistoryBtn" aria-pressed="false">Historial completo</button>
+      </nav>
+      <div id="healthDaily">
+        <div class="health-calendar">
+          <button type="button" id="healthPrev" aria-label="Día anterior">‹</button>
+          <input type="date" id="healthDay" aria-label="Fecha del diario">
+          <button type="button" id="healthNext" aria-label="Día siguiente">›</button>
+          <button type="button" id="healthToday">Hoy</button>
+        </div>
+
+        <section class="health-food">
           <div>
-            <h3>Último peso</h3>
-            <p class="health-weight-value"><strong id="healthWeight">—</strong> <small>kg</small></p>
-            <p class="health-caption" id="healthWeightDate">Todavía no hay pesajes.</p>
+            <h3>Comidas del día</h3>
+            <p class="health-kcal"><strong id="healthKcal">—</strong> kcal</p>
+            <p class="health-caption" id="healthMeals">Todavía no hay comidas.</p>
+            <button type="button" class="health-food-add" data-health-kind="comida">+ Comida o kcal</button>
           </div>
           <img src="img/duo-escriben.webp" alt="" width="128" height="100" loading="lazy">
+        </section>
+        <div class="health-counters">
+          <div><h3>Agua</h3><p><b id="healthWater">0</b> <span id="healthWaterUnit">vasos</span></p>
+            <button type="button" data-health-quick="agua" aria-label="Sumar un vaso de agua">+1 vaso</button></div>
+          <div><h3>Café</h3><p><b id="healthCoffee">0</b> <span id="healthCoffeeUnit">cafés</span></p>
+            <button type="button" data-health-quick="cafe" aria-label="Sumar un café">+1 café</button></div>
+          <div><h3>Pasos</h3><p><b id="healthSteps">—</b> <span id="healthStepsUnit">pasos</span></p>
+            <button type="button" data-health-kind="pasos">Cargar pasos</button></div>
+          <div><h3>Sueño</h3><p><b id="healthSleep">—</b> h</p>
+            <button type="button" data-health-kind="sueno">Cargar horas</button></div>
         </div>
-        <figure id="healthTrend" hidden>
-          <svg viewBox="0 0 360 76" role="img" aria-labelledby="healthTrendTitle" preserveAspectRatio="none">
-            <title id="healthTrendTitle">Evolución del peso</title>
-            <path d="M6 12H354 M6 39H354 M6 66H354" fill="none" stroke="#ffffff18"/>
-            <polyline fill="none" stroke="#eccd82" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points=""/>
-          </svg>
-          <figcaption><span id="healthFrom"></span><span id="healthTo"></span></figcaption>
-        </figure>
-      </section>
 
-      <section class="health-dose">
-        <div><h3>Última aplicación de Wegovy</h3><p id="healthDoseDate" class="health-caption">Todavía no hay aplicaciones.</p></div>
-        <b id="healthDose">—</b>
-      </section>
+        <section class="health-add">
+          <h3>Mediciones y bienestar</h3>
+          <div class="health-kinds">
+            <button type="button" data-health-kind="peso">+ Peso</button>
+            <button type="button" data-health-kind="presion">+ Presión</button>
+            <button type="button" data-health-kind="wegovy">+ Wegovy</button>
+            <button type="button" data-health-kind="bienestar">+ Bienestar</button>
+          </div>
+          <p class="health-caption" id="healthPressure"></p>
+        </section>
 
-      <section class="health-add">
-        <h3>Nuevo registro</h3>
-        <div class="health-kinds">
-          <button type="button" data-health-kind="peso">+ Peso</button>
-          <button type="button" data-health-kind="wegovy">+ Wegovy</button>
-          <button type="button" data-health-kind="bienestar">+ Bienestar</button>
-        </div>
-      </section>
+        <section class="health-weight">
+          <div class="health-weight-top">
+            <div>
+              <h3>Último peso</h3>
+              <p class="health-weight-value"><strong id="healthWeight">—</strong> <small>kg</small></p>
+              <p class="health-caption" id="healthWeightDate">Todavía no hay pesajes.</p>
+            </div>
+            <div class="health-bmi">
+              <h3>IMC <small>(kg/m²)</small></h3><strong id="healthBmi">—</strong>
+              <button type="button" class="link-btn" id="healthHeight" data-health-kind="altura">Cargar altura</button>
+            </div>
+          </div>
+          <figure id="healthTrend" hidden>
+            <svg viewBox="0 0 360 76" role="img" aria-labelledby="healthTrendTitle" preserveAspectRatio="none">
+              <title id="healthTrendTitle">Evolución del peso</title>
+              <path d="M6 12H354 M6 39H354 M6 66H354" fill="none" stroke="#ffffff18"/>
+              <polyline fill="none" stroke="#eccd82" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points=""/>
+            </svg>
+            <figcaption><span id="healthFrom"></span><span id="healthTo"></span></figcaption>
+          </figure>
+        </section>
+
+        <section class="health-dose">
+          <div><h3>Última aplicación de Wegovy</h3><p id="healthDoseDate" class="health-caption">Todavía no hay aplicaciones.</p></div>
+          <b id="healthDose">—</b>
+        </section>
+
+      </div>
 
       <section class="chart-card health-history">
         <div class="chart-head">
-          <h3>Historial</h3>
+          <h3 id="healthListTitle">Registros del día</h3>
           <select id="healthFilter" aria-label="Filtrar historial">
-            <option value="">Todo</option><option value="peso">Peso</option>
-            <option value="wegovy">Wegovy</option><option value="bienestar">Bienestar</option>
+            <option value="">Todo</option>
           </select>
         </div>
         <p class="health-caption" id="healthEmpty">Tus registros van a aparecer acá.</p>
@@ -138,7 +176,7 @@
       </section>
       <footer class="health-footer">
         <p class="health-caption">Tus registros se guardan en este dispositivo.</p>
-        <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial (.csv)</button>
+        <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial completo (.csv)</button>
       </footer>
       <p id="healthStatus" class="health-feedback" role="status"></p>
     </div>
@@ -150,8 +188,15 @@
         <button type="button" id="healthCancel" class="icon-btn" aria-label="Cancelar">✕</button>
       </header>
       <label>Fecha<input type="date" id="healthDate" required></label>
+      <label id="healthTimeRow">Hora (opcional)<input type="time" id="healthTime"></label>
+      <label id="healthMealRow" hidden>Comida
+        <select id="healthMeal"><option value="">Sin especificar</option><option>Desayuno</option><option>Almuerzo</option><option>Merienda</option><option>Cena</option><option>Colación</option></select>
+      </label>
       <label id="healthAmountRow"><span id="healthAmountLabel">Peso (kg)</span>
         <input id="healthAmount" type="text" inputmode="decimal" autocomplete="off" maxlength="12">
+      </label>
+      <label id="healthDiastolicRow" hidden>Diastólica (mmHg)
+        <input type="text" inputmode="numeric" maxlength="3" id="healthDiastolic">
       </label>
       <label id="healthSiteRow" hidden>Lugar de aplicación (opcional)
         <select id="healthSite"><option value="">Sin anotar</option><option>Abdomen</option><option>Muslo</option><option>Brazo</option><option>Otro</option></select>

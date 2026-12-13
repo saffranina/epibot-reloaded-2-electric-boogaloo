@@ -28,7 +28,9 @@
   align-items: center;
   gap: 12px;
 }
-.health-weight-top img { width: 35%; height: 100px; object-fit: contain; }
+.health-bmi { display: grid; align-content: start; justify-items: start; gap: 3px; border-left: 1px solid #ffffff24; padding-left: 15px; }
+.health-bmi strong { font-size: 25px; }
+.health-bmi small { font-size: 12px; color: var(--muted); }
 .health-weight-value strong { font-size: clamp(36px, 9vw, 48px); font-weight: 600; }
 .health-weight-value small { color: #dfd4ea; font-size: 19px; }
 .health-caption, #healthTrend figcaption { color: var(--muted); font-size: 14px; line-height: 1.4; }
@@ -44,7 +46,7 @@
 }
 .health-dose b { color: #f5c6d2; text-align: right; white-space: nowrap; }
 .health-add { padding: 4px 0; }
-.health-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
+.health-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
 .health-kinds button, #healthFilter {
   background: var(--surface);
   color: var(--text);
@@ -54,7 +56,40 @@
   font-weight: 550;
   min-height: 44px;
 }
-.health-kinds button:first-child { background: #e8bf62; color: #25213a; }
+#healthDaily { display: grid; gap: 14px; }
+#healthDaily[hidden] { display: none; }
+.health-views {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px;
+  border-radius: 24px; background: var(--surface);
+}
+.health-views button, .health-calendar button, .health-counters button, .health-food-add {
+  border: 0; font: inherit; cursor: pointer;
+}
+.health-views button { min-height: 38px; border-radius: 22px; background: transparent; color: var(--muted); }
+.health-views button[aria-pressed="true"] { color: #26203a; background: var(--gold); font-weight: 600; }
+.health-calendar { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px auto; gap: 5px; }
+.health-calendar button, .health-calendar input {
+  min-width: 0; min-height: 40px; background: var(--surface); color: var(--text);
+  border: 1px solid #ffffff20; border-radius: 12px; font: inherit; text-align: center;
+}
+.health-calendar input { padding: 3px 8px; width: 100%; font-size: 16px; }
+.health-calendar button { padding: 0 9px; }
+.health-calendar button:disabled { opacity: .44; }
+.health-food {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px;
+  background: linear-gradient(118deg, #41354e, #2b2f50 85%); border: 1px solid #e9c3ed26; border-radius: var(--radius);
+}
+.health-food img { width: 34%; height: 98px; object-fit: contain; }
+.health-food .health-kcal { margin: 4px 0; color: #ecdfa9; }
+.health-kcal strong { font-size: 36px; line-height: 1.05; color: var(--text); }
+.health-food-add { min-height: 40px; margin-top: 10px; padding: 5px 14px; border-radius: 14px; color: #261f32; background: var(--gold); }
+.health-counters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.health-counters > div { background: var(--surface); padding: 12px 14px 5px; border-radius: 17px; border: 1px solid #ffffff15; }
+.health-counters p { color: var(--muted); font-size: 14px; }
+.health-counters b { font-size: 23px; color: var(--text); }
+.health-counters button { color: var(--gold); background: transparent; min-height: 40px; padding: 0 4px 0 0; }
+.health-add .health-caption:not(:empty) { margin-top: 10px; }
+.health-form input[readonly] { color: var(--muted); }
 #healthFilter { padding: 4px 8px; background: var(--bg); min-height: 36px; font-size: 14px; }
 #healthList { list-style: none; padding: 0; margin: 0; }
 #healthList:empty { display: none; }

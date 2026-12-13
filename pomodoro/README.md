@@ -20,9 +20,14 @@ Temporizador pomodoro instalable en el teléfono (PWA). No necesita Mac ni App S
 
 ## Mi salud
 
-Desde **Mi salud** podés registrar pesajes, aplicaciones de Wegovy y notas de bienestar
-mientras corre el temporizador. Los registros se guardan en el navegador de ese
-dispositivo. Desde el historial podés editarlos, eliminarlos y exportarlos a CSV.
+En **Mi salud → Diario**, elegí una fecha para anotar comidas, kcal, vasos de agua,
+cafés, pasos, sueño, presión arterial, peso, aplicaciones de Wegovy y cómo te sentiste.
+El agua y el café se suman con un toque. Los pasos y las horas de sueño se cargan
+como totales del día y se pueden corregir. Las kcal de cada entrada son opcionales.
+
+Con el último peso y la última altura registrados hasta la fecha elegida, Foco
+calcula el IMC. Desde **Historial completo** podés consultar, editar, eliminar
+y exportar tus registros a CSV. Se guardan en el navegador de este dispositivo.
 
 ## Instalar en iPhone
 
