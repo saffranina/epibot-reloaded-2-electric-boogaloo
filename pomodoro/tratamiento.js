@@ -139,15 +139,20 @@
     const discount = realList > 0 ? 1 - realPaidComparable / realList : null; // fracción ahorrada frente al precio normal
     const realPens = bought.filter((b) => b.real != null).reduce((a, b) => a + b.n, 0);
 
-    // Ritmo: recta de mínimos cuadrados sobre los pesajes desde el inicio (kg por semana).
+    // Ritmo: recta de mínimos cuadrados sobre los pesajes (kg por semana). Con menos de 2 semanas y 3 pesajes
+    // no se calcula: al principio la bajada es más rápida (en parte agua) y el número engaña.
     const series = weights.filter((w) => !baseline || w.date >= baseline.date);
-    let rate = null;
-    if (series.length >= 2 && daysBetween(series[0].date, series[series.length - 1].date) >= 7) {
-      const xs = series.map((w) => daysBetween(series[0].date, w.date)), ys = series.map((w) => w.value);
+    const slope = (pts) => {
+      const xs = pts.map((w) => daysBetween(pts[0].date, w.date)), ys = pts.map((w) => w.value);
       const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
       const sxy = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0), sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
-      rate = sxx ? sxy / sxx * 7 : null;
-    }
+      return sxx ? sxy / sxx * 7 : null;
+    };
+    const spanDays = series.length ? daysBetween(series[0].date, series[series.length - 1].date) : 0;
+    const rate = series.length >= 3 && spanDays >= 14 ? slope(series) : null;
+    // Para estimar la fecha de la meta: solo con 8 semanas de pesajes, y con el ritmo de las últimas 8 semanas.
+    const recentSeries = series.filter((w) => series.length && daysBetween(w.date, series[series.length - 1].date) <= 56);
+    const goalRate = spanDays >= 56 && recentSeries.length >= 3 ? slope(recentSeries) : null;
 
     // Proyecciones con la dosis actual.
     const monthly = { normal: price('Wegovy', latestDose, 0), farmacard: price('Wegovy', latestDose, 1) };
@@ -157,30 +162,54 @@
       farmacard: monthly.farmacard == null ? null : pens * monthly.farmacard,
       real: monthly.real == null ? null : pens * monthly.real,
     });
+    // Para plazos largos: seguir la escalada habitual (una pluma por dosis) hasta 2,4 mg y quedarse ahí.
+    // Si una dosis no tiene precio cargado, se usa el de la dosis siguiente (y se avisa).
+    const ladder = ['0.25', '0.5', '1', '1.7', '2.4'];
+    const lastRun = runs[runs.length - 1];
+    const ladderAt = ladder.indexOf(latestDose);
+    let substituted = false;
+    const pathCost = (pens) => {
+      if (ladderAt < 0) return { ...costFor(pens), path: false };
+      const first = lastRun.count >= DOSES_PER_PEN ? ladderAt + 1 : ladderAt;
+      const sum = { normal: 0, farmacard: 0 };
+      for (let i = 0; i < pens; i++) {
+        let k = Math.min(first + i, ladder.length - 1);
+        while (k < ladder.length - 1 && price('Wegovy', ladder[k], 0) == null) { k++; substituted = true; }
+        sum.normal += price('Wegovy', ladder[k], 0) ?? 0;
+        sum.farmacard += price('Wegovy', ladder[k], 1) ?? 0;
+      }
+      return { normal: sum.normal, farmacard: sum.farmacard, real: discount != null ? sum.normal * (1 - discount) : null, path: first < ladder.length - 1 };
+    };
     const goalEntry = upTo.filter((e) => e.kind === 'meta' && e.measures?.Indicador === 'Peso (kg)')
       .sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0))[0];
     const goal = Number(goalEntry?.measures?.['Valor objetivo']) || null;
+    const weeksSoFar = daysBetween(start, day) / 7;
     let toGoal = null;
-    if (goal && latest && rate < 0 && latest.value > goal) {
-      const weeksLeft = (latest.value - goal) / -rate;
-      const date = new Date(parseKey(latest.date)); date.setDate(date.getDate() + Math.round(weeksLeft * 7));
-      const pens = Math.ceil(weeksLeft / DOSES_PER_PEN);
-      toGoal = { goal, weeks: weeksLeft, date: date.toLocaleDateString('sv'), pens, cost: costFor(pens) };
+    if (goal && latest && latest.value > goal) {
+      if (goalRate < 0) {
+        const weeksLeft = (latest.value - goal) / -goalRate;
+        const date = new Date(parseKey(latest.date)); date.setDate(date.getDate() + Math.round(weeksLeft * 7));
+        const pens = Math.ceil(weeksLeft / DOSES_PER_PEN);
+        // Más allá de la semana 68 no se estima: no hay datos que respalden un ritmo sostenido tanto tiempo.
+        toGoal = weeksSoFar + weeksLeft > 68 ? { goal, beyond: true }
+          : { goal, weeks: weeksLeft, date: date.toLocaleDateString('sv'), pens, cost: pathCost(pens) };
+      } else toGoal = { goal, pending: true };
     }
-    const weeksAtLatest = latest ? daysBetween(start, latest.date) / 7 : 0;
+    // Semana 68: escenario del ensayo (si respondiera como la media de STEP 1), no una extrapolación del ritmo propio.
     let atWeek68 = null;
-    if (baseline && latest && rate < 0 && weeksAtLatest < 68) {
-      const kg = latest.value + rate * (68 - weeksAtLatest);
-      atWeek68 = { kg, pct: (baseline.value - kg) / baseline.value * 100, pens: Math.ceil((68 - weeksAtLatest) / DOSES_PER_PEN) };
-      atWeek68.cost = costFor(atWeek68.pens);
+    if (baseline && weeksSoFar < 68) {
+      const kg = baseline.value * (1 - 0.149);
+      atWeek68 = { kg, pct: 14.9, pens: Math.ceil((68 - weeksSoFar) / DOSES_PER_PEN) };
+      atWeek68.cost = pathCost(atWeek68.pens);
     }
 
     return {
-      estimate, discount, realPens, realList, realPaidComparable, rate, monthly, latestDose, toGoal, atWeek68, costFor,
+      estimate, discount, realPens, realList, realPaidComparable, rate, monthly, latestDose, toGoal, atWeek68, costFor, substituted,
       day, start, applications, weights, baseline, latest, height, lost, runs, bought, missing, boughtPens, missingPens, totalPens,
       normal, farmacard, unpriced, paid,
       pct: baseline && lost ? lost / baseline.value * 100 : 0,
       weeks: Math.floor(daysBetween(start, day) / 7) + 1,
+      days: daysBetween(start, day) + 1,
       perKg: lost > 0.1 ? {
         normal: normal / lost, farmacard: farmacard / lost,
         listNormal: estimate.normal / lost, listFc: estimate.farmacard / lost,
@@ -203,6 +232,11 @@
     });
   }
 
+  // "10 días (2.ª semana)" al principio; "22 semanas (152 días)" después.
+  const durationText = (days) => days < 28
+    ? days + (days === 1 ? ' día' : ' días') + ' (' + Math.ceil(days / 7) + '.ª semana)'
+    : Math.floor(days / 7) + ' semanas (' + days + ' días)';
+
   /* ---------- Indicadores y proyecciones (tarjeta y resumen) ---------- */
 
   const pctWhole = (fraction) => Math.round(fraction * 100) + ' %';
@@ -212,6 +246,7 @@
     const rows = [];
     if (d.baseline && d.latest) rows.push(['Kilos bajados', signedKg(d.lost) + ' (' + num.format(Math.abs(d.pct)) + ' %) desde ' + num.format(d.baseline.value) + ' kg el ' + fmtDate(d.baseline.date)]);
     const num2 = new Intl.NumberFormat('es-UY', { maximumFractionDigits: 2 });
+    if (d.rate == null && d.baseline) rows.push(['Ritmo', 'Se calcula con al menos 3 pesajes en 2 semanas']);
     if (d.rate != null) rows.push(['Ritmo (recta de tus pesajes)', (d.rate < 0 ? '−' : '+') + num2.format(Math.abs(d.rate)) + ' kg por semana (≈ ' + (d.rate < 0 ? '−' : '+') + num.format(Math.abs(d.rate) * 52 / 12) + ' kg por mes)']);
     if (d.perKg) {
       rows.push(['Costo por kilo con tu gasto real', money(d.perKg.normal) + (d.missingPens ? ' (' + money(d.perKg.farmacard) + ' si lo no registrado fue con Farmacard)' : '')]);
@@ -226,19 +261,22 @@
   function projectionRows(d) {
     const fmt = (c) => [money(c.normal), money(c.farmacard), c.real == null ? '—' : money(c.real)];
     const rows = [['Próximo mes (1 pluma de ' + mg(d.latestDose) + ')', ...fmt(d.costFor(1))]];
-    if (d.toGoal) rows.push(['Hasta tu meta de ' + num.format(d.toGoal.goal) + ' kg (≈ ' + Math.ceil(d.toGoal.weeks) + ' semanas, ' + d.toGoal.pens + ' plumas, ~' + fmtDate(d.toGoal.date) + ')', ...fmt(d.toGoal.cost)]);
-    if (d.atWeek68) rows.push(['Hasta la semana 68 (duración de STEP 1, ' + d.atWeek68.pens + ' plumas)', ...fmt(d.atWeek68.cost)]);
+    if (d.toGoal?.cost) rows.push(['Hasta tu meta de ' + num.format(d.toGoal.goal) + ' kg (≈ ' + Math.ceil(d.toGoal.weeks) + ' semanas, ' + d.toGoal.pens + ' plumas, ~' + fmtDate(d.toGoal.date) + ')', ...fmt(d.toGoal.cost)]);
+    if (d.atWeek68) rows.push(['Hasta la semana 68 (duración de STEP 1, ' + d.atWeek68.pens + ' plumas' +
+      (d.atWeek68.cost.path ? ', subiendo la dosis hasta 2,4 mg' : '') + ')', ...fmt(d.atWeek68.cost)]);
     return rows;
   }
 
   function projectionNote(d) {
     const parts = [];
-    if (d.atWeek68) parts.push('A este ritmo, en la semana 68 estarías en ≈ ' + num.format(d.atWeek68.kg) + ' kg (−' + num.format(d.atWeek68.pct) + ' % desde el inicio); la media de STEP 1 fue −14,9 %.');
-    if (d.rate == null) parts.push('Hacen falta pesajes de al menos una semana para calcular el ritmo y proyectar.');
-    else if (d.rate >= 0) parts.push('Por ahora no hay una tendencia de bajada para proyectar fechas.');
+    if (d.atWeek68) parts.push('Semana 68: si tu respuesta fuera como la media de STEP 1 (−14,9 %), pesarías ≈ ' + num.format(d.atWeek68.kg) +
+      ' kg. Es un escenario del ensayo, no una extrapolación de tu ritmo.');
+    if (d.toGoal?.pending) parts.push('La fecha para tu meta se estima cuando haya al menos 8 semanas de pesajes con tendencia de bajada.');
+    if (d.toGoal?.beyond) parts.push('Al ritmo de las últimas 8 semanas, tu meta quedaría más allá de la semana 68, así que no se estima una fecha.');
     if (d.discount == null) parts.push('"Con tu descuento" se calcula cuando haya compras registradas con importe pagado.');
     else parts.push('"Con tu descuento" aplica el descuento promedio de tus compras registradas; una oferta puntual puede no repetirse.');
-    parts.push('Proyección lineal con tus pesajes: en la práctica la bajada suele enlentecerse con el tiempo. Precios de la dosis actual.');
+    parts.push('La bajada suele ser más rápida al principio y enlentecerse después. "Próximo mes" usa la dosis actual; los plazos largos siguen la escalada habitual (una pluma por dosis) hasta 2,4 mg.' +
+      (d.substituted ? ' Las dosis sin precio cargado se estiman con el precio de la dosis siguiente.' : ''));
     return parts.join(' ');
   }
 
@@ -255,7 +293,7 @@
     renderPrices();
     if (!data) return;
 
-    $('#tStart').textContent = 'Desde el ' + fmtDate(data.start) + ' · semana ' + data.weeks + ' · ' +
+    $('#tStart').textContent = 'Desde el ' + fmtDate(data.start) + ' · ' + durationText(data.days) + ' · ' +
       data.applications.length + (data.applications.length === 1 ? ' aplicación' : ' aplicaciones');
     const pl = (n) => n + (n === 1 ? ' pluma' : ' plumas');
     $('#tReal').textContent = data.realPens ? money(data.paid) : '—';
@@ -363,7 +401,22 @@
       for (const e of inRange.filter((x) => x.kind === kind && x.value != null)) byDay.set(e.date, (byDay.get(e.date) || 0) + Number(e.value));
       for (const [date, v] of byDay) add(name, date, v);
     };
-    daily('comida', 'Energía anotada (kcal por día)');
+    // kcal: solo días completos (marcados así, o con desayuno, almuerzo y cena anotados). Un día con un solo
+    // desayuno no es un "promedio de ingesta diaria".
+    const foodDays = new Map();
+    for (const e of inRange.filter((x) => x.kind === 'comida')) {
+      const dayInfo = foodDays.get(e.date) || { kcal: 0, counted: 0, meals: new Set() };
+      if (e.value != null) { dayInfo.kcal += Number(e.value); dayInfo.counted++; }
+      if (e.meal) dayInfo.meals.add(e.meal);
+      foodDays.set(e.date, dayInfo);
+    }
+    const marked = new Set(inRange.filter((x) => x.kind === 'completo').map((x) => x.date));
+    let partialFoodDays = 0;
+    for (const [date, info] of foodDays) {
+      const full = marked.has(date) || ['Desayuno', 'Almuerzo', 'Cena'].every((m) => info.meals.has(m));
+      if (full && info.counted) add('Energía (kcal por día, solo días completos)', date, info.kcal);
+      else partialFoodDays++;
+    }
     daily('agua', 'Agua (vasos por día)');
     daily('cafe', 'Café (tazas por día)');
     for (const e of inRange) {
@@ -374,7 +427,10 @@
       for (const [key, value] of Object.entries(e.measures || {})) {
         if (['Lote', 'Importe pagado', 'Valor objetivo', 'Cantidad de plumas', 'Dosis de la pluma (mg)', 'Dosis restantes en la pluma', 'Resultado'].includes(key)) continue;
         if (typeof value === 'number' || (/^\d+([.,]\d+)?$/.test(String(value)))) {
-          add((last.label ? last.label(e.kind) : e.kind) + ': ' + key, e.date, String(value).replace(',', '.'));
+          // El dolor y la movilidad se separan por zona: no se promedian lumbar y rodillas juntas.
+          const zone = e.kind === 'movilidad' && e.measures?.['Zona del dolor']
+            ? ' (' + String(e.measures['Zona del dolor']).trim().replace(/^./, (c) => c.toUpperCase()) + ')' : '';
+          add((last.label ? last.label(e.kind) : e.kind) + zone + ': ' + key, e.date, String(value).replace(',', '.'));
         }
       }
     }
@@ -402,7 +458,7 @@
       [mg(e.value), e.measures['Reacción observada'], e.measures['Intensidad de la reacción (0–10)'] != null ? 'intensidad ' + e.measures['Intensidad de la reacción (0–10)'] + '/10' : ''].filter(Boolean).join(' · ')]);
     const journal = inRange.filter((e) => e.kind === 'diario' && e.note).sort((a, b) => a.date.localeCompare(b.date))
       .map((e) => [fmtDate(e.date), e.note]);
-    return { rows, stats, labs, events, meds, reactions, journal, count: inRange.length, recentFrom };
+    return { rows, stats, labs, events, meds, reactions, journal, partialFoodDays, count: inRange.length, recentFrom };
   }
 
   /* ---------- Resumen narrativo (para leer sin tablas) ---------- */
@@ -420,11 +476,12 @@
 
     // Tratamiento y escalada.
     const steps = d.runs.map((r, i) => i === d.runs.length - 1
-      ? mg(r.dose) + ' desde el ' + fmtDate(r.from) + ' (' + weeksWord(r.count) + ' hasta ahora)'
+      ? mg(r.dose) + ' desde el ' + fmtDate(r.from) + ' (' + r.count + (r.count === 1 ? ' aplicación' : ' aplicaciones') + ' hasta ahora)'
       : mg(r.dose) + ' durante ' + weeksWord(r.count));
     const gap = d.weeks - d.applications.length;
-    paragraphs.push('Inició Wegovy (semaglutida) el ' + fmtDate(d.start) + ' y al ' + fmtDate(d.day) + ' lleva ' + weeksWord(d.weeks) +
-      ' de tratamiento, con ' + d.applications.length + ' aplicaciones registradas. Dosis: ' + list(steps) + '.' +
+    paragraphs.push('Inició Wegovy (semaglutida) el ' + fmtDate(d.start) + ' y al ' + fmtDate(d.day) + ' lleva ' + durationText(d.days) +
+      ' de tratamiento, con ' + d.applications.length + (d.applications.length === 1 ? ' aplicación registrada' : ' aplicaciones registradas') +
+      '. Dosis: ' + list(steps) + '.' +
       (gap > 0 ? ' No hay aplicación registrada en ' + weeksWord(gap) + ' del período.' : ''));
 
     // Peso.
@@ -435,8 +492,9 @@
       if (d.rate != null) text += ' El ritmo promedio fue de ' + new Intl.NumberFormat('es-UY', { maximumFractionDigits: 2 }).format(Math.abs(d.rate)) +
         ' kg por semana' + (d.rate < 0 ? ' de bajada' : ' de suba') + '.';
       text += ' Como referencia, en el ensayo STEP 1 la pérdida media con 2,4 mg fue de 14,9 % a las 68 semanas.';
-      if (d.toGoal) text += ' Si siguiera a este ritmo, llegaría a su meta de ' + num.format(d.toGoal.goal) + ' kg hacia ' +
-        new Intl.DateTimeFormat('es-UY', { month: 'long', year: 'numeric' }).format(parseKey(d.toGoal.date)) + ' (proyección lineal, solo orientativa).';
+      if (d.rate == null) text += ' Todavía no hay pesajes suficientes (al menos 3 en 2 semanas) para calcular un ritmo.';
+      if (d.toGoal?.cost) text += ' Al ritmo de las últimas 8 semanas, llegaría a su meta de ' + num.format(d.toGoal.goal) + ' kg hacia ' +
+        new Intl.DateTimeFormat('es-UY', { month: 'long', year: 'numeric' }).format(parseKey(d.toGoal.date)) + ' (estimación orientativa).';
       paragraphs.push(text);
     } else {
       paragraphs.push('No hay pesajes suficientes en el período para describir la evolución del peso.');
@@ -447,19 +505,34 @@
     if (h.reactions.length) tol.push('Registró ' + h.reactions.length + (h.reactions.length === 1 ? ' reacción' : ' reacciones') +
       ' después de aplicaciones: ' + list(h.reactions.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
     const scales = [[/Náuseas/, 'náuseas'], [/Vómitos/, 'vómitos por día con registro'], [/Hambre física/, 'hambre física'],
-      [/food noise/, 'pensamientos sobre comida'], [/Antojos/, 'antojos'], [/Cólicos/, 'cólicos'], [/Reflujo/, 'reflujo nocturno'],
-      [/Bristol/, 'escala de Bristol']];
+      [/food noise/, 'pensamientos sobre comida'], [/Antojos/, 'antojos'], [/Obligación percibida/, 'obligación percibida de comer'],
+      [/Cólicos/, 'cólicos']];
     const scaleText = scales.map(([re, label]) => {
       const st = stat(re);
-      return st ? label + ' ' + both(st, 1, /Bristol|Vómitos/.test(re.source) ? '' : '/10') : null;
+      return st ? label + ' ' + both(st, 1, /Vómitos/.test(re.source) ? '' : '/10') : null;
     }).filter(Boolean);
     if (scaleText.length) tol.push('En las escalas que anotó (promedio de los días con registro): ' + list(scaleText) + '.');
+    // Tolerancia digestiva: el último valor importa más que el promedio.
+    const digest = [];
+    const reflux = stat(/Reflujo/);
+    if (reflux) digest.push('reflujo nocturno ' + fmtN(reflux.last.value) + '/10 en el último registro (' + fmtDate(reflux.last.date) +
+      '; promedio ' + fmtN(reflux.avg) + '/10)');
+    const bristol = stat(/Bristol/);
+    if (bristol) {
+      const v = bristol.last.value;
+      const meaning = v <= 2 ? 'heces duras, compatible con estreñimiento' : v <= 4 ? 'dentro de lo habitual' : v === 5 ? 'heces blandas' : 'heces líquidas';
+      digest.push('escala de Bristol ' + fmtN(v, 0) + ' en el último registro (' + fmtDate(bristol.last.date) + ', ' + meaning + ')' +
+        (bristol.n > 1 ? '; rango ' + fmtN(bristol.min, 0) + ' a ' + fmtN(bristol.max, 0) : ''));
+    }
+    if (digest.length) tol.push('Tolerancia digestiva: ' + list(digest) + '.');
     paragraphs.push(tol.length ? tol.join(' ') : 'No registró reacciones ni síntomas digestivos en este período.');
 
     // Hábitos y signos.
     const habits = [];
-    const kcal = stat(/^Energía anotada/), water = stat(/^Agua/), sleep = stat(/^Sueño/), stepsSt = stat(/^Pasos/);
-    if (kcal) habits.push('una ingesta anotada de ' + both(kcal, 0, ' kcal por día') + ' en ' + kcal.days + ' días con registro');
+    const kcal = stat(/^Energía \(kcal/), water = stat(/^Agua/), sleep = stat(/^Sueño/), stepsSt = stat(/^Pasos/);
+    if (kcal) habits.push('una ingesta de ' + both(kcal, 0, ' kcal por día') + ' en ' + kcal.days + (kcal.days === 1 ? ' día completo' : ' días completos') +
+      (h.partialFoodDays ? ' (' + h.partialFoodDays + (h.partialFoodDays === 1 ? ' día' : ' días') + ' con comidas parciales no se promedian)' : ''));
+
     if (water) habits.push(both(water, 1, ' vasos de agua por día'));
     if (sleep) habits.push(both(sleep, 1, ' horas de sueño'));
     if (stepsSt) habits.push(both(stepsSt, 0, ' pasos por día'));
@@ -468,7 +541,10 @@
     if (sys && dia) signs = ' Presión arterial promedio ' + fmtN(sys.avg, 0) + '/' + fmtN(dia.avg, 0) + ' mmHg en ' + sys.n +
       (sys.n === 1 ? ' medición' : ' mediciones') + '; la última, ' + fmtN(sys.last.value, 0) + '/' + fmtN(dia.last.value, 0) + ' mmHg el ' + fmtDate(sys.last.date) + '.';
     if (hr) signs += ' Frecuencia cardíaca promedio ' + fmtN(hr.avg, 0) + ' lpm.';
-    if (habits.length || signs) paragraphs.push((habits.length ? 'En promedio registró ' + list(habits) + '.' : '') + signs);
+    const partialOnly = !kcal && h.partialFoodDays
+      ? ' Anotó comidas en ' + h.partialFoodDays + (h.partialFoodDays === 1 ? ' día' : ' días') +
+        ', pero ninguno está completo (marcado así o con desayuno, almuerzo y cena), así que no se calcula una ingesta diaria.' : '';
+    if (habits.length || signs || partialOnly) paragraphs.push(((habits.length ? 'En promedio registró ' + list(habits) + '.' : '') + partialOnly + signs).trim());
 
     // Otra información clínica.
     const other = [];
@@ -557,7 +633,7 @@
     }
     const bmi = (kg) => data.height ? num.format(kg / (data.height.value / 100) ** 2) : null;
     const facts = [
-      ['Inicio del tratamiento', fmtDate(data.start) + ' (semana ' + data.weeks + ' al ' + fmtDate(data.day) + ')'],
+      ['Inicio del tratamiento', fmtDate(data.start) + ' (' + durationText(data.days) + ' al ' + fmtDate(data.day) + ')'],
       ['Aplicaciones registradas', String(data.applications.length)],
       ['Peso inicial', data.baseline ? num.format(data.baseline.value) + ' kg (' + fmtDate(data.baseline.date) + ')' + (bmi(data.baseline.value) ? ' · IMC ' + bmi(data.baseline.value) : '') : 'sin registro'],
       ['Peso actual', data.latest ? num.format(data.latest.value) + ' kg (' + fmtDate(data.latest.date) + ')' + (bmi(data.latest.value) ? ' · IMC ' + bmi(data.latest.value) : '') : 'sin registro'],
