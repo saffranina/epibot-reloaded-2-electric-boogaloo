@@ -400,7 +400,9 @@
       [e.drug, e.action, e.value != null ? fmtN(e.value, 2) + ' mg' : '', e.frequency].filter(Boolean).join(' · ')]);
     const reactions = inRange.filter((e) => e.kind === 'wegovy' && e.measures?.['Reacción observada']).map((e) => [fmtDate(e.date),
       [mg(e.value), e.measures['Reacción observada'], e.measures['Intensidad de la reacción (0–10)'] != null ? 'intensidad ' + e.measures['Intensidad de la reacción (0–10)'] + '/10' : ''].filter(Boolean).join(' · ')]);
-    return { rows, stats, labs, events, meds, reactions, count: inRange.length, recentFrom };
+    const journal = inRange.filter((e) => e.kind === 'diario' && e.note).sort((a, b) => a.date.localeCompare(b.date))
+      .map((e) => [fmtDate(e.date), e.note]);
+    return { rows, stats, labs, events, meds, reactions, journal, count: inRange.length, recentFrom };
   }
 
   /* ---------- Resumen narrativo (para leer sin tablas) ---------- */
@@ -473,6 +475,8 @@
     if (h.meds.length) other.push('Otra medicación: ' + list(h.meds.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
     if (h.labs.length) other.push('Laboratorio: ' + list(h.labs.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
     if (h.events.length) other.push('Eventos: ' + list(h.events.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
+    if (h.journal.length) other.push('Escribió ' + h.journal.length + (h.journal.length === 1 ? ' resumen' : ' resúmenes') +
+      ' de cómo fue su día, con sus propias palabras; están en la sección "Mi día".');
     if (other.length) paragraphs.push(other.join(' '));
 
     // Costo.
@@ -619,13 +623,17 @@
       if (rows.length) page.append(el('h3', titleText), table(['Fecha', 'Detalle'], rows));
     }
 
+    // Sus propias palabras sobre cada día.
+    if (health.journal.length) page.append(el('h2', 'Mi día: cómo fueron los días, en sus palabras'),
+      table(['Fecha', 'Texto'], health.journal));
+
     const refs = el('ol', null, 'report-refs');
     for (const key of ['step1', 'surmount1', 'surmount5']) refs.append(el('li', REFS[key]));
     page.append(el('h2', 'Referencias'), refs);
 
     // Anexo: todos los registros del período, tal como se anotaron.
     if (last.describe) {
-      const raw = last.entries.filter((e) => e.date >= data.start && e.date <= data.day)
+      const raw = last.entries.filter((e) => e.date >= data.start && e.date <= data.day && e.kind !== 'diario')
         .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
       page.append(el('h2', 'Anexo: registros completos del período (' + raw.length + ')'),
         table(['Fecha', 'Hora', 'Registro'], raw.map((e) => [fmtDate(e.date), e.time || '', last.describe(e)])));

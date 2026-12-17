@@ -1,5 +1,5 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
-const CACHE = 'foco-v21';
+const CACHE = 'foco-v22';
 const ASSETS = [
   './',
   './index.html',
