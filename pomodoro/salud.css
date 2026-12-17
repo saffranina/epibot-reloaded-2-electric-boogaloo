@@ -41,6 +41,8 @@
   padding: 6px 12px; border-radius: 999px; font-size: 15px; font-weight: 600;
   background: rgba(232, 191, 98, .16); color: var(--gold); border: 1px solid rgba(232, 191, 98, .35);
 }
+.loss-chip .loss-kg { font-size: 26px; font-weight: 700; letter-spacing: .3px; }
+.loss-chip { padding: 6px 16px; gap: 8px; }
 .weight-loss.up .loss-chip { background: #ffffff10; color: var(--muted); border-color: #ffffff1f; }
 .loss-bar { height: 10px; border-radius: 5px; background: #ffffff14; overflow: hidden; }
 .loss-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #c9973a, var(--gold)); transition: width .5s ease; }

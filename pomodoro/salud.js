@@ -203,10 +203,11 @@
     const kg = number.format(Math.round(Math.abs(diff) * 10) / 10);
     const pct = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(Math.abs(diff) / first.value * 100);
     box.classList.toggle('up', diff < 0);
-    $('#lossArrow').textContent = diff > 0 ? '▼' : diff < 0 ? '▲' : '=';
-    $('#lossText').textContent = diff > 0 ? 'Bajaste ' + kg + ' kg · ' + pct + ' %'
-      : diff < 0 ? 'Subiste ' + kg + ' kg' : 'Mismo peso';
-    $('#lossSince').textContent = 'Desde tu primer pesaje, el ' + formatDate(first.date);
+    // Total en kilos bien visible: "−3 kg" (o "+1 kg" si subió).
+    $('#lossKg').textContent = (diff > 0 ? '−' : diff < 0 ? '+' : '') + kg + ' kg';
+    $('#lossText').textContent = diff > 0 ? 'bajados en total · ' + pct + ' %' : diff < 0 ? 'desde el inicio' : 'sin cambios';
+    $('#lossSince').textContent = 'De ' + number.format(first.value) + ' kg (' + formatDate(first.date) + ') a ' +
+      number.format(latest.value) + ' kg en tu último pesaje';
 
     // Barra hacia la meta: desde el peso que tenías al fijarla hasta el objetivo.
     const target = Number(goal?.measures?.['Valor objetivo']);
