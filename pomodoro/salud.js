@@ -18,6 +18,8 @@
     altura: { label: 'Altura', field: 'Altura en cm (ej. 170)', unit: 'cm' },
     wegovy: { label: 'Wegovy', field: 'Dosis que te aplicaste (mg)', unit: 'mg' },
     bienestar: { label: 'Bienestar' },
+    // Texto libre: cómo estuvo el día. Uno por fecha.
+    diario: { label: 'Mi día', daily: true },
     apetito: { label: 'Apetito' },
     digestivo: { label: 'Digestión' },
     movilidad: { label: 'Movilidad y dolor' },
@@ -310,6 +312,11 @@
       action.textContent = (total ? 'Editar ' : 'Cargar ') + (kind === 'pasos' ? 'pasos' : 'horas');
       if (kind === 'pasos') $('#healthStepsUnit').textContent = total?.value === 1 ? 'paso' : 'pasos';
     }
+    const journal = daily.find((entry) => entry.kind === 'diario');
+    $('#healthJournal').textContent = journal ? journal.note : 'Todavía no escribiste cómo fue este día.';
+    $('#healthJournal').classList.toggle('empty', !journal);
+    $('#healthJournal').classList.toggle('clipped', $('#healthJournal').scrollHeight > $('#healthJournal').clientHeight + 1);
+    $('#healthJournalBtn').textContent = journal ? 'Editar' : 'Escribir';
     const pressure = daily.find((entry) => entry.kind === 'presion');
     $('#healthPressure').textContent = pressure ? 'Última presión del día · ' + pressure.value + '/' +
       pressure.diastolic + ' mmHg' + (pressure.time ? ' · ' + pressure.time : '') : '';
@@ -435,8 +442,13 @@
     mealCalculator.reset(isMeal, entry?.ingredients);
     $('#healthSiteRow').hidden = !isDose;
     site.value = entry?.site || '';
-    note.required = kind === 'bienestar';
-    $('#healthNoteLabel').textContent = isMeal ? '¿Qué comiste? (opcional)' : note.required ? '¿Cómo te sentiste?' : 'Nota (opcional)';
+    const journal = kind === 'diario';
+    note.required = kind === 'bienestar' || journal;
+    $('#healthNoteLabel').textContent = isMeal ? '¿Qué comiste? (opcional)' : journal ? '¿Cómo estuvo tu día? Cuéntalo con tus palabras.'
+      : note.required ? '¿Cómo te sentiste?' : 'Nota (opcional)';
+    note.rows = journal ? 10 : 3;
+    note.maxLength = journal ? 5000 : 1000;
+    note.placeholder = journal ? 'Qué hiciste, cómo te sentiste, cómo comiste y dormiste, qué te costó, qué salió bien…' : '';
     note.value = entry?.note || '';
     clinicalForm(kind, entry?.measures);
     const med = kind === 'medicacion' || isDose;

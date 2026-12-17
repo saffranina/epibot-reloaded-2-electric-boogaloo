@@ -41,6 +41,10 @@ Con el último peso y la última altura registrados hasta la fecha elegida, Foco
 calcula el IMC. Desde **Historial completo** podés consultar, editar, eliminar
 y exportar tus registros a CSV. Se guardan en el navegador de este dispositivo.
 
+### Mi día
+
+En el diario, la tarjeta **Mi día** guarda un texto libre por fecha sobre cómo estuvo el día. Se escribe con **Escribir** y se corrige con **Editar**. Esos textos aparecen en el resumen para el control, en la sección "Mi día".
+
 ### Metas, metabolismo y evolución
 
 Desde el diario podés definir metas personales por indicador y fecha. La calculadora de metabolismo basal utiliza el último peso disponible para la fecha elegida y permite ajustar el peso para el cálculo. Usa las ecuaciones de Schofield para personas de 18 años en adelante de la [tabla 5.2 de FAO/OMS/UNU](https://www.fao.org/4/Y5686e/y5686e07.htm).

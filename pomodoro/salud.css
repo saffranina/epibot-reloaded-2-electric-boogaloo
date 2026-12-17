@@ -16,6 +16,15 @@
 }
 .health-sheet [hidden], .health-form [hidden] { display: none; }
 .health-sheet p, .health-form p, .health-sheet figure { margin: 0; }
+.health-journal {
+  padding: 14px 16px; background: var(--surface); border: 1px solid #ffffff12; border-radius: 18px; display: grid; gap: 6px;
+}
+.health-journal-head { display: flex; justify-content: space-between; align-items: center; }
+.health-journal-head h3 { margin: 0; }
+.health-journal-text { white-space: pre-line; line-height: 1.45; font-size: 15px; max-height: 12em; overflow: hidden; }
+/* Solo si el texto no entra: se desvanece al final y "Editar" muestra el resto. */
+.health-journal-text.clipped { -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.health-journal-text.empty { color: var(--muted); font-size: 14px; }
 .health-weight {
   padding: 18px;
   background: linear-gradient(122deg, #383457, #272b4d 78%);
