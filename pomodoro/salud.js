@@ -49,7 +49,7 @@
     ciclo: [['Sangrado', ['Ninguno', 'Manchado', 'Leve', 'Moderado', 'Abundante']], scale('Dolor menstrual')],
     laboratorio: [['Análisis'], ['Resultado'], ['Unidad'], ['Intervalo de referencia del laboratorio']],
     evento: [['Tipo de evento', ['Enfermedad', 'Estudio de imagen', 'Tratamiento', 'Consulta', 'Otro']], ['Descripción']],
-    compra: [['Medicamento'], measure('Importe pagado'), ['Moneda', ['UYU', 'ARS', 'EUR', 'USD']]],
+    compra: [['Medicamento'], measure('Dosis de la pluma (mg)'), count('Cantidad de plumas'), measure('Importe pagado'), ['Moneda', ['UYU', 'ARS', 'EUR', 'USD']]],
     wegovy: [['Lote'], ['Vencimiento', 'date'], ['Próxima aplicación anotada', 'date'], count('Dosis restantes en la pluma'), ['Reacción observada'],
       scale('Intensidad de la reacción'), measure('Duración de la reacción (h)'), ['Medicación concomitante']],
     presion: [count('Frecuencia cardíaca (lpm)')],
@@ -386,6 +386,8 @@
       $('#healthNext').disabled = selectedDay >= dayPicker.max;
       if (!allDates) renderDay();
       renderHistory();
+      // Avisar a tratamiento.js (costo-beneficio) que hay datos nuevos.
+      document.dispatchEvent(new CustomEvent('salud:refresh', { detail: { entries, selectedDay, allDates } }));
       $('#clinicalTrends').hidden = !allDates || medicationView;
       if (allDates && !medicationView) renderSeries();
       $('#healthExport').disabled = !entries.length;

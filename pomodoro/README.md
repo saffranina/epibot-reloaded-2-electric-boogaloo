@@ -51,6 +51,19 @@ En **Historial completo → Evolución de mis mediciones**, una fecha de compara
 
 En **Salud → Medicación** podés registrar tomas, aplicaciones, inicios, cambios de dosis o frecuencia, suspensiones y reinicios. Elegí el medicamento y los mg o ingresá otra dosis. El filtro reúne todos los eventos de un mismo medicamento por fecha. Las compras nuevas usan pesos uruguayos (UYU) por defecto.
 
+### Costo-beneficio de Wegovy
+
+La tarjeta **Costo-beneficio de Wegovy** (debajo del peso, en el diario) muestra:
+
+- **Gasto acumulado** a precio normal y con Farmacard. Se calcula con las plumas de las compras registradas (*Dosis de la pluma* y *Cantidad de plumas*) o, si no hay, con las aplicaciones (1 pluma = 4 dosis semanales = 1 mes).
+- **Costo por kilo bajado** desde el peso del inicio del tratamiento. Se actualiza con cada pesaje.
+- **Comparador** de Wegovy 2,4 mg frente a Mounjaro 5 y 10 mg: costo mensual, pérdida media en los ensayos y costo por kilo esperado.
+- **Resumen para el control** con la curva de peso, el % bajado, las semanas en cada dosis, el gasto y las referencias. Se puede imprimir, guardar como PDF o compartir.
+
+Los precios (Farmashop Uruguay, al 17/12/2026) se editan en la misma tarjeta y se guardan en el dispositivo.
+
+Referencias: STEP 1 (Wilding et al., N Engl J Med 2021;384:989-1002), SURMOUNT-1 (Jastreboff et al., N Engl J Med 2022;387:205-216) y SURMOUNT-5 (Aronne et al., N Engl J Med 2025;393:26-36).
+
 ## Instalar en iPhone
 
 1. Abre la URL de la app en **Safari** (`https://saffranina.github.io/epibot-reloaded-2-electric-boogaloo/`).

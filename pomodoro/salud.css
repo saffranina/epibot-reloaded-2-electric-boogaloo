@@ -181,3 +181,57 @@ main.health-page { height: auto; min-height: 100vh; }
 #medFields { display: grid; gap: 12px; }
 #medFields[hidden], #medPanel[hidden] { display: none; }
 .health-sheet .health-views { grid-template-columns: repeat(3,minmax(0,1fr)); }
+
+/* ---------- Costo-beneficio del tratamiento ---------- */
+.treatment-card[open] { display: grid; gap: 10px; }
+#treatmentBody:not([hidden]) { display: grid; gap: 10px; }
+.treatment-card h3 { margin: 6px 0 0; font-size: 16px; }
+.t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.t-grid > div { background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 16px; padding: 12px; display: grid; gap: 2px; }
+.t-grid small, .t-grid span { color: var(--muted); font-size: 13px; }
+.t-grid > div > b { font-size: 22px; font-weight: 600; color: var(--gold); }
+.t-grid span b { color: var(--text); font-weight: 600; }
+.t-table { overflow-x: auto; }
+.t-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.t-table th, .t-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #ffffff14; vertical-align: top; }
+.t-table thead th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+.t-table tbody th { font-weight: 600; white-space: nowrap; }
+.t-prices { display: grid; gap: 8px; }
+.t-prices summary { color: var(--muted); font-size: 14px; cursor: pointer; }
+.t-prices input { width: 100%; min-width: 84px; background: var(--bg); color: var(--text); border: 1px solid #ffffff14; border-radius: 10px; padding: 6px 8px; font: inherit; }
+
+.report-box { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: #fff; color: #1d1d27; }
+.report-box[hidden] { display: none; }
+.report-toolbar {
+  position: sticky; top: 0; display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px; background: #121729; color: #fbf1e1;
+}
+#treatmentReport .report-page { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #1d1d27; }
+#treatmentReport h1 { font-size: 22px; margin: 0 0 4px; }
+#treatmentReport h2 { font-size: 16px; margin: 22px 0 8px; border-bottom: 2px solid #1d1d27; padding-bottom: 3px; }
+#treatmentReport .report-meta, #treatmentReport .report-note { color: #555; font-size: 12.5px; margin: 6px 0; }
+#treatmentReport .report-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 10px; }
+#treatmentReport dt { color: #555; }
+#treatmentReport dd { margin: 0; font-weight: 600; }
+#treatmentReport table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#treatmentReport th, #treatmentReport td { border: 1px solid #ccc; padding: 5px 7px; text-align: left; vertical-align: top; }
+#treatmentReport thead th { background: #f1eee6; }
+#treatmentReport table.totals tbody tr:nth-last-child(-n+2) td { font-weight: 600; }
+#treatmentReport .report-chart { width: 100%; height: auto; display: block; }
+#treatmentReport .report-chart .grid { stroke: #e3e3e3; }
+#treatmentReport .report-chart .tick { fill: #555; font-size: 11px; }
+#treatmentReport .report-chart .curve { fill: none; stroke: #8a5a12; stroke-width: 2.5; stroke-linejoin: round; }
+#treatmentReport .report-chart .dot { fill: #8a5a12; stroke: #fff; stroke-width: 1.5; }
+#treatmentReport .report-chart .dose-line { stroke: #6b6bb0; stroke-dasharray: 4 3; }
+#treatmentReport .report-chart .dose-label { fill: #4a4a8a; font-size: 11px; font-weight: 600; }
+#treatmentReport .report-refs { font-size: 12px; color: #333; padding-left: 18px; }
+body.report-open { overflow: hidden; }
+@media print {
+  html:has(body.report-open), body.report-open { background: #fff !important; color-scheme: light; }
+  body.report-open > :not(#treatmentReportBox) { display: none !important; }
+  body.report-open .report-box { position: static; overflow: visible; }
+  body.report-open .report-toolbar { display: none; }
+  #treatmentReport .report-page { max-width: none; padding: 0; }
+  #treatmentReport h2 { break-after: avoid; }
+  #treatmentReport table, #treatmentReport .report-chart, #treatmentReport .report-facts { break-inside: avoid; }
+}
