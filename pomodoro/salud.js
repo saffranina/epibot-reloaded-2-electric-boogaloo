@@ -388,7 +388,11 @@
       if (!allDates) renderDay();
       renderHistory();
       // Avisar a tratamiento.js (costo-beneficio) que hay datos nuevos.
-      document.dispatchEvent(new CustomEvent('salud:refresh', { detail: { entries, selectedDay, allDates } }));
+      document.dispatchEvent(new CustomEvent('salud:refresh', { detail: { entries, selectedDay, allDates,
+        // Mismo texto que el historial, para el anexo del resumen.
+        describe: (entry) => [entryTitle(entry), entry.site, entry.note, clinicalText(entry).replace(/\n/g, ' · '),
+          (entry.ingredients || []).map(mealCalculator.describe).join(', ')].filter(Boolean).join(' · '),
+        label: (kind) => types[kind]?.label || kind } }));
       $('#clinicalTrends').hidden = !allDates || medicationView;
       if (allDates && !medicationView) renderSeries();
       $('#healthExport').disabled = !entries.length;
@@ -731,8 +735,7 @@
   }
   $('#basalForm').addEventListener('input', renderBasal);
   $('#basalForm').addEventListener('submit', e => e.preventDefault());
-  window.addEventListener('afterprint', () => $('#clinicalReport').replaceChildren());
-  $('#clinicalPrint').addEventListener('click', () => {
+  $('#clinicalPrint').addEventListener('click', async () => {
     const report = $('#clinicalReport'), title = document.createElement('h1');
     title.textContent = 'Historial de salud';
     report.replaceChildren(title);
@@ -742,7 +745,14 @@
         (entry.ingredients || []).map(mealCalculator.describe).join(', ')].filter(Boolean).join(' · ');
       report.append(p);
     }
-    window.print();
+    // PDF generado en la app: en el iPhone, la app instalada no puede imprimir.
+    try {
+      await window.FocoPDF.share(report, 'historial-salud-' + todayKey() + '.pdf', 'Historial de salud');
+    } catch {
+      status.textContent = 'No se pudo generar el PDF. Cierra y vuelve a abrir la app, e inténtalo de nuevo.';
+    } finally {
+      report.replaceChildren();
+    }
   });
   $('#healthDiaryBtn').addEventListener('click', () => showView(false));
   $('#medTab').addEventListener('click', () => showView(true, true));

@@ -255,7 +255,7 @@
       <footer class="health-footer">
         <p class="health-caption">Tus registros se guardan en este dispositivo.</p>
         <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial completo (.csv)</button>
-        <button type="button" class="link-btn" id="clinicalPrint">Imprimir informe / guardar PDF</button>
+        <button type="button" class="link-btn" id="clinicalPrint">Exportar historial en PDF</button>
       </footer>
       <p id="healthStatus" class="health-feedback" role="status"></p>
     </div>
@@ -265,8 +265,7 @@
   <div id="treatmentReportBox" class="report-box" hidden>
     <div class="report-toolbar">
       <button type="button" class="link-btn" id="tReportClose">‹ Volver</button>
-      <button type="button" class="link-btn" id="tReportShare">Compartir</button>
-      <button type="button" class="ctrl primary small" id="tReportPrint">Imprimir o PDF</button>
+      <button type="button" class="ctrl primary small" id="tReportPrint">Guardar o compartir PDF</button>
     </div>
     <article id="treatmentReport"></article>
   </div>
@@ -485,6 +484,8 @@
   <script src="app.js"></script>
   <script src="calorias.js"></script>
   <!-- tratamiento.js escucha el aviso "salud:refresh", así que va antes que salud.js -->
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="pdf.js"></script>
   <script src="tratamiento.js"></script>
   <script src="salud.js"></script>
 </body>

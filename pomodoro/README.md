@@ -61,9 +61,18 @@ La tarjeta **Costo-beneficio de Wegovy** (debajo del peso, en el diario) muestra
 - **Indicadores**: kilos bajados, ritmo (recta de tus pesajes), costo por kilo real y de lista, costo por semana y cuántas plumas tienen compra registrada.
 - **Proyecciones** con la dosis actual (lista, Farmacard y con tu descuento): el próximo mes, hasta tu meta de peso (fecha estimada) y hasta la semana 68 de STEP 1.
 - **Comparador** de Wegovy 2,4 mg frente a Mounjaro 5 y 10 mg: costo mensual, pérdida media en los ensayos y costo por kilo esperado.
-- **Resumen para el control** con la curva de peso, el % bajado, las semanas en cada dosis, el gasto y las referencias. Se puede imprimir, guardar como PDF o compartir.
+- **Resumen para el control** con:
+  - la curva de peso, el % bajado y las semanas en cada dosis;
+  - el gasto, los indicadores y las proyecciones;
+  - un **resumen de tus registros de salud** (promedios desde el inicio y en las últimas 4 semanas, rangos y últimos valores; reacciones, otra medicación, laboratorio y eventos);
+  - un **anexo con todos los registros** del período;
+  - las referencias.
+
+  Se guarda o se comparte como PDF.
 
 Los precios (Farmashop Uruguay, al 17/12/2026) se editan en la misma tarjeta y se guardan en el dispositivo.
+
+El resumen y el historial se exportan como **PDF generado en la app** (con [jsPDF](https://github.com/parallax/jsPDF), licencia MIT, incluido en `vendor/`). Se abre el menú Compartir del iPhone para guardarlo en Archivos o enviarlo, porque las apps instaladas en la pantalla de inicio no pueden imprimir.
 
 Referencias: STEP 1 (Wilding et al., N Engl J Med 2021;384:989-1002), SURMOUNT-1 (Jastreboff et al., N Engl J Med 2022;387:205-216) y SURMOUNT-5 (Aronne et al., N Engl J Med 2025;393:26-36).
 

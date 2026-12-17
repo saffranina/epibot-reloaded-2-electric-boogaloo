@@ -219,6 +219,7 @@ main.health-page { height: auto; min-height: 100vh; }
 }
 #treatmentReport .report-page { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #1d1d27; }
 #treatmentReport h1 { font-size: 22px; margin: 0 0 4px; }
+#treatmentReport h3 { font-size: 14px; margin: 14px 0 6px; }
 #treatmentReport h2 { font-size: 16px; margin: 22px 0 8px; border-bottom: 2px solid #1d1d27; padding-bottom: 3px; }
 #treatmentReport .report-meta, #treatmentReport .report-note { color: #555; font-size: 12.5px; margin: 6px 0; }
 #treatmentReport .report-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 10px; }
