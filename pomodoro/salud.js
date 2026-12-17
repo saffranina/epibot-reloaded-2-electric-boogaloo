@@ -49,7 +49,7 @@
     ciclo: [['Sangrado', ['Ninguno', 'Manchado', 'Leve', 'Moderado', 'Abundante']], scale('Dolor menstrual')],
     laboratorio: [['Análisis'], ['Resultado'], ['Unidad'], ['Intervalo de referencia del laboratorio']],
     evento: [['Tipo de evento', ['Enfermedad', 'Estudio de imagen', 'Tratamiento', 'Consulta', 'Otro']], ['Descripción']],
-    compra: [['Medicamento'], measure('Importe pagado'), ['Moneda', ['UYU', 'ARS', 'EUR', 'USD']]],
+    compra: [['Medicamento'], measure('Dosis de la pluma (mg)'), count('Cantidad de plumas'), measure('Importe pagado'), ['Moneda', ['UYU', 'ARS', 'EUR', 'USD']]],
     wegovy: [['Lote'], ['Vencimiento', 'date'], ['Próxima aplicación anotada', 'date'], count('Dosis restantes en la pluma'), ['Reacción observada'],
       scale('Intensidad de la reacción'), measure('Duración de la reacción (h)'), ['Medicación concomitante']],
     presion: [count('Frecuencia cardíaca (lpm)')],
@@ -192,6 +192,40 @@
       ' kg, máximo ' + number.format(high) + ' kg. Los pesajes están en el historial.';
   }
 
+  // Marcador de cuánto bajó (o subió) el peso desde el primer pesaje, y avance hacia la meta.
+  function drawWeightLoss(throughDay, goal) {
+    const weights = throughDay.filter((entry) => entry.kind === 'peso');
+    const box = $('#weightLoss');
+    box.hidden = weights.length < 2;
+    if (box.hidden) return;
+    const latest = weights[0], first = weights[weights.length - 1];
+    const diff = first.value - latest.value;
+    const kg = number.format(Math.round(Math.abs(diff) * 10) / 10);
+    const pct = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 }).format(Math.abs(diff) / first.value * 100);
+    box.classList.toggle('up', diff < 0);
+    // Total en kilos bien visible: "−3 kg" (o "+1 kg" si subió).
+    $('#lossKg').textContent = (diff > 0 ? '−' : diff < 0 ? '+' : '') + kg + ' kg';
+    $('#lossText').textContent = diff > 0 ? 'bajados en total · ' + pct + ' %' : diff < 0 ? 'desde el inicio' : 'sin cambios';
+    $('#lossSince').textContent = 'De ' + number.format(first.value) + ' kg (' + formatDate(first.date) + ') a ' +
+      number.format(latest.value) + ' kg en tu último pesaje';
+
+    // Barra hacia la meta: desde el peso que tenías al fijarla hasta el objetivo.
+    const target = Number(goal?.measures?.['Valor objetivo']);
+    const start = (weights.find((entry) => entry.date <= goal?.date) || first).value;
+    const goalBox = $('#lossGoal');
+    goalBox.hidden = !(target > 0 && target < start);
+    if (goalBox.hidden) return;
+    const done = Math.min(1, Math.max(0, (start - latest.value) / (start - target)));
+    const percent = Math.round(done * 100);
+    const bar = $('#lossBar');
+    bar.querySelector('i').style.width = percent + '%';
+    bar.setAttribute('aria-valuenow', percent);
+    bar.setAttribute('aria-label', 'Avance hacia la meta de ' + number.format(target) + ' kg');
+    const left = Math.max(0, latest.value - target);
+    $('#lossGoalText').textContent = done >= 1 ? '¡Llegaste a tu meta de ' + number.format(target) + ' kg! 💛'
+      : percent + ' % del camino a ' + number.format(target) + ' kg · faltan ' + number.format(Math.round(left * 10) / 10) + ' kg';
+  }
+
   function entryTitle(entry) {
     if (isMed(entry)) return [medName(entry), entry.action || 'Aplicación', entry.value != null ? number.format(entry.value) + ' mg' : '', entry.frequency].filter(Boolean).join(' · ');
     const type = types[entry.kind];
@@ -331,6 +365,7 @@
     }
     $('#healthCosts').textContent = [...costs].map(([currency, sums]) => 'Gasto en medicación (' + currency + ') · Mes ' + number.format(sums.month) + ' · Acumulado ' + number.format(sums.total)).join(' / ');
     drawTrend(throughDay);
+    drawWeightLoss(throughDay, latestGoals.get('Peso (kg)'));
   }
 
   function refresh(message = '') {
@@ -352,6 +387,8 @@
       $('#healthNext').disabled = selectedDay >= dayPicker.max;
       if (!allDates) renderDay();
       renderHistory();
+      // Avisar a tratamiento.js (costo-beneficio) que hay datos nuevos.
+      document.dispatchEvent(new CustomEvent('salud:refresh', { detail: { entries, selectedDay, allDates } }));
       $('#clinicalTrends').hidden = !allDates || medicationView;
       if (allDates && !medicationView) renderSeries();
       $('#healthExport').disabled = !entries.length;

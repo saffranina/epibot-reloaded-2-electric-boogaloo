@@ -172,6 +172,14 @@
               <button type="button" class="link-btn" id="healthHeight" data-health-kind="altura">Cargar altura</button>
             </div>
           </div>
+          <div id="weightLoss" class="weight-loss" hidden>
+            <p class="loss-chip"><b id="lossKg" class="loss-kg"></b> <span id="lossText"></span></p>
+            <p class="health-caption" id="lossSince"></p>
+            <div id="lossGoal" hidden>
+              <div class="loss-bar" id="lossBar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+              <p class="health-caption" id="lossGoalText"></p>
+            </div>
+          </div>
           <figure id="healthTrend" hidden>
             <svg viewBox="0 0 360 76" role="img" aria-labelledby="healthTrendTitle" preserveAspectRatio="none">
               <title id="healthTrendTitle">Evolución del peso</title>
@@ -181,6 +189,36 @@
             <figcaption><span id="healthFrom"></span><span id="healthTo"></span></figcaption>
           </figure>
         </section>
+
+        <details class="chart-card treatment-card" id="treatmentCard">
+          <summary>Costo-beneficio de Wegovy</summary>
+          <p class="health-caption" id="treatmentEmpty">Registra tus aplicaciones de Wegovy en Medicación para ver el gasto y el costo por kilo.</p>
+          <div id="treatmentBody" hidden>
+            <p class="health-caption" id="tStart"></p>
+            <div class="t-grid">
+              <div><small>Gasto acumulado</small><b id="tSpent">—</b><span>Con Farmacard: <b id="tSpentFc">—</b></span></div>
+              <div><small>Costo por kilo bajado</small><b id="tPerKg">—</b><span>Con Farmacard: <b id="tPerKgFc">—</b></span></div>
+            </div>
+            <p class="health-caption" id="tPens"></p>
+            <p class="health-caption" id="tPerKgNote"></p>
+            <h3>Comparar alternativas</h3>
+            <div class="t-table"><table>
+              <thead><tr><th>Opción</th><th>Por mes (normal / Farmacard)</th><th>Pérdida media en el ensayo</th><th>Costo por kg esperado</th></tr></thead>
+              <tbody id="tCompare"></tbody>
+            </table></div>
+            <p class="health-caption">Dosis de mantenimiento; 1 pluma = 4 dosis semanales = 1 mes. Wegovy 2,4 mg: STEP 1, −14,9 % a 68 semanas. Mounjaro 5 y 10 mg: SURMOUNT-1, −15,0 % y −19,5 % a 72 semanas. En SURMOUNT-5, frente a frente: tirzepatida −20,2 % y semaglutida −13,7 %. Son promedios de los ensayos, no una predicción personal.</p>
+            <button type="button" class="ctrl primary small" id="tReportBtn">Resumen para el control</button>
+          </div>
+          <details class="t-prices">
+            <summary>Precios de referencia (editables)</summary>
+            <label>Precios al <input type="date" id="tPriceDate"></label>
+            <div class="t-table"><table>
+              <thead><tr><th>Pluma</th><th>Normal ($)</th><th>Farmacard ($)</th></tr></thead>
+              <tbody id="tPrices"></tbody>
+            </table></div>
+            <button type="button" class="link-btn" id="tPriceReset">Restaurar precios de Farmashop del 17/12/2026</button>
+          </details>
+        </details>
 
         <section class="health-dose">
           <div><h3>Último registro de medicación</h3><select id="medSummary" aria-label="Medicamento del resumen"></select><p id="healthDoseDate" class="health-caption"></p></div>
@@ -220,6 +258,14 @@
   </main>
 
   <article id="clinicalReport" hidden></article>
+  <div id="treatmentReportBox" class="report-box" hidden>
+    <div class="report-toolbar">
+      <button type="button" class="link-btn" id="tReportClose">‹ Volver</button>
+      <button type="button" class="link-btn" id="tReportShare">Compartir</button>
+      <button type="button" class="ctrl primary small" id="tReportPrint">Imprimir o PDF</button>
+    </div>
+    <article id="treatmentReport"></article>
+  </div>
   <dialog id="healthEditor" aria-labelledby="healthEditorTitle">
     <form id="healthForm" class="health-form">
       <header class="sheet-top"><h2 id="healthEditorTitle">Registrar peso</h2>
@@ -434,6 +480,8 @@
 
   <script src="app.js"></script>
   <script src="calorias.js"></script>
+  <!-- tratamiento.js escucha el aviso "salud:refresh", así que va antes que salud.js -->
+  <script src="tratamiento.js"></script>
   <script src="salud.js"></script>
 </body>
 </html>
