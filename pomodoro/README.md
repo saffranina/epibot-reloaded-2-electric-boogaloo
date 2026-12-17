@@ -55,7 +55,7 @@ En **Salud → Medicación** podés registrar tomas, aplicaciones, inicios, camb
 
 La tarjeta **Costo-beneficio de Wegovy** (debajo del peso, en el diario) muestra:
 
-- **Gasto acumulado** a precio normal y con Farmacard. Se calcula con las plumas de las compras registradas (*Dosis de la pluma* y *Cantidad de plumas*) o, si no hay, con las aplicaciones (1 pluma = 4 dosis semanales = 1 mes).
+- **Gasto acumulado** a precio normal y con Farmacard. Las compras registradas cuentan con el **importe que realmente pagaste**, con ofertas y descuentos incluidos. Las plumas que usaste sin compra registrada se estiman con tus aplicaciones (1 pluma = 4 dosis semanales = 1 mes) y los precios de referencia.
 - **Costo por kilo bajado** desde el peso del inicio del tratamiento. Se actualiza con cada pesaje.
 - **Comparador** de Wegovy 2,4 mg frente a Mounjaro 5 y 10 mg: costo mensual, pérdida media en los ensayos y costo por kilo esperado.
 - **Resumen para el control** con la curva de peso, el % bajado, las semanas en cada dosis, el gasto y las referencias. Se puede imprimir, guardar como PDF o compartir.
