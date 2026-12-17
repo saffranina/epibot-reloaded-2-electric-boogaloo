@@ -196,11 +196,15 @@
           <div id="treatmentBody" hidden>
             <p class="health-caption" id="tStart"></p>
             <div class="t-grid">
-              <div><small>Gasto acumulado</small><b id="tSpent">—</b><span>Con Farmacard: <b id="tSpentFc">—</b></span></div>
-              <div><small>Costo por kilo bajado</small><b id="tPerKg">—</b><span>Con Farmacard: <b id="tPerKgFc">—</b></span></div>
+              <div><small>Costo real (tus compras)</small><b id="tReal">—</b><span id="tRealSub"></span></div>
+              <div><small>Costo estimado (precio de lista)</small><b id="tEst">—</b><span>Con Farmacard: <b id="tEstFc">—</b></span><span id="tEstSub"></span></div>
             </div>
-            <p class="health-caption" id="tPens"></p>
-            <p class="health-caption" id="tPerKgNote"></p>
+            <p class="health-caption" id="tMixed"></p>
+            <h3>Indicadores</h3>
+            <div class="t-table"><table class="t-kv"><tbody id="tIndicators"></tbody></table></div>
+            <h3>Proyecciones</h3>
+            <ul class="t-proj" id="tProjections"></ul>
+            <p class="health-caption" id="tProjNote"></p>
             <h3>Comparar alternativas</h3>
             <div class="t-table"><table>
               <thead><tr><th>Opción</th><th>Por mes (normal / Farmacard)</th><th>Pérdida media en el ensayo</th><th>Costo por kg esperado</th></tr></thead>
