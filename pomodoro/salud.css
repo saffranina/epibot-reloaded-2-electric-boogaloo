@@ -198,6 +198,15 @@ main.health-page { height: auto; min-height: 100vh; }
 .t-table th, .t-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #ffffff14; vertical-align: top; }
 .t-table thead th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
 .t-table tbody th { font-weight: 600; white-space: nowrap; }
+.t-kv tbody th { white-space: normal; width: 42%; color: var(--muted); font-weight: 500; }
+.t-kv td { font-weight: 500; }
+.t-grid span { display: block; }
+.t-proj { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.t-proj li { background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; }
+.t-proj strong { font-size: 14.5px; font-weight: 600; }
+.t-proj-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.t-proj-vals small { display: block; color: var(--muted); font-size: 11.5px; }
+.t-proj-vals b { font-size: 15px; font-weight: 600; color: var(--gold); }
 .t-prices { display: grid; gap: 8px; }
 .t-prices summary { color: var(--muted); font-size: 14px; cursor: pointer; }
 .t-prices input { width: 100%; min-width: 84px; background: var(--bg); color: var(--text); border: 1px solid #ffffff14; border-radius: 10px; padding: 6px 8px; font: inherit; }

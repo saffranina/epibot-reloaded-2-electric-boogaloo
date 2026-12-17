@@ -77,39 +77,115 @@
       if (last && last.dose === a.value) { last.count++; last.to = a.date; } else runs.push({ dose: a.value, count: 1, from: a.date, to: a.date });
     }
 
-    // Plumas: las compras de Wegovy con dosis anotada; si no hay, se estiman (4 aplicaciones = 1 pluma).
-    const purchases = upTo.filter((e) => e.kind === 'compra' && isWegovyName(e.measures?.Medicamento));
-    const registered = purchases.filter((e) => Number(e.measures?.['Dosis de la pluma (mg)']) > 0);
-    const pens = new Map();
-    let estimated = false;
-    if (registered.length) {
-      for (const p of registered) {
-        const dose = String(Number(p.measures['Dosis de la pluma (mg)']));
-        pens.set(dose, (pens.get(dose) || 0) + (Number(p.measures['Cantidad de plumas']) || 1));
+    // Plumas que hicieron falta según las aplicaciones (4 aplicaciones = 1 pluma), en orden.
+    const needed = [];
+    const perDose = new Map();
+    for (const a of applications) perDose.set(String(a.value), (perDose.get(String(a.value)) || 0) + 1);
+    for (const [dose, n] of perDose) for (let i = 0; i < Math.ceil(n / DOSES_PER_PEN); i++) needed.push(dose);
+    const used = [...needed];
+    const latestDose = String(applications[applications.length - 1].value);
+
+    // Compras registradas: cuentan con lo que realmente se pagó (ofertas y descuentos incluidos).
+    // Sin importe en pesos, se valoran con el precio de referencia de su dosis.
+    const purchases = upTo.filter((e) => e.kind === 'compra' && isWegovyName(e.measures?.Medicamento))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    const bought = purchases.map((e) => {
+      const m = e.measures || {};
+      const n = Math.max(1, Number(m['Cantidad de plumas']) || 1);
+      const dose = Number(m['Dosis de la pluma (mg)']) > 0 ? String(Number(m['Dosis de la pluma (mg)'])) : null;
+      const real = (m.Moneda || 'UYU') === 'UYU' && m['Importe pagado'] != null && m['Importe pagado'] !== '' ? Number(m['Importe pagado']) : null;
+      // Cada compra cubre plumas usadas: las de su dosis, o las más recientes si no se anotó la dosis.
+      // Así se sabe qué dosis pagó, para compararla con el precio de lista.
+      const covered = [];
+      for (let i = 0; i < n; i++) {
+        const at = dose && needed.lastIndexOf(dose) >= 0 ? needed.lastIndexOf(dose) : needed.length - 1;
+        covered.push(at >= 0 ? needed.splice(at, 1)[0] : (dose || latestDose));
       }
-    } else {
-      estimated = true;
-      const perDose = new Map();
-      for (const a of applications) perDose.set(String(a.value), (perDose.get(String(a.value)) || 0) + 1);
-      for (const [dose, n] of perDose) pens.set(dose, Math.ceil(n / DOSES_PER_PEN));
-    }
-    let normal = 0, farmacard = 0, unpriced = 0, totalPens = 0;
-    const penRows = [...pens].sort((a, b) => a[0] - b[0]).map(([dose, n]) => {
+      const ref = (which) => {
+        const values = covered.map((d) => price('Wegovy', d, which));
+        return values.some((v) => v == null) ? null : values.reduce((a, b) => a + b, 0);
+      };
+      const list = ref(0), listFc = ref(1);
+      return { date: e.date, n, dose, real, list, listFc, normal: real ?? list, farmacard: real ?? listFc, note: e.note || '' };
+    });
+    // Plumas usadas sin compra registrada: se estiman con los precios de referencia.
+    const missingMap = new Map();
+    for (const dose of needed) missingMap.set(dose, (missingMap.get(dose) || 0) + 1);
+    const missing = [...missingMap].sort((a, b) => a[0] - b[0]).map(([dose, n]) => {
       const pn = price('Wegovy', dose, 0), pf = price('Wegovy', dose, 1);
-      totalPens += n;
-      if (pn == null || pf == null) unpriced += n;
-      else { normal += n * pn; farmacard += n * pf; }
       return { dose, n, normal: pn == null ? null : n * pn, farmacard: pf == null ? null : n * pf };
     });
-    const paid = purchases.filter((e) => (e.measures?.Moneda || 'UYU') === 'UYU' && e.measures?.['Importe pagado'] != null)
-      .reduce((sum, e) => sum + Number(e.measures['Importe pagado']), 0);
+
+    let normal = 0, farmacard = 0, unpriced = 0, totalPens = 0;
+    for (const r of [...bought, ...missing]) {
+      totalPens += r.n;
+      if (r.normal == null || r.farmacard == null) unpriced += r.n;
+      else { normal += r.normal; farmacard += r.farmacard; }
+    }
+    const paid = bought.reduce((sum, b) => sum + (b.real ?? 0), 0);
+    const boughtPens = bought.reduce((sum, b) => sum + b.n, 0);
+    const missingPens = missing.reduce((sum, m) => sum + m.n, 0);
+
+    // Costo estimado: todas las plumas usadas a precio de lista (normal y Farmacard).
+    const listAll = (which) => {
+      const values = used.map((d) => price('Wegovy', d, which));
+      return { total: values.reduce((a, v) => a + (v ?? 0), 0), unpriced: values.filter((v) => v == null).length };
+    };
+    const estimate = { normal: listAll(0).total, farmacard: listAll(1).total, unpriced: listAll(0).unpriced, pens: used.length };
+    // Costo real: lo pagado en compras registradas, y cuánto valían a precio de lista.
+    const withReal = bought.filter((b) => b.real != null && b.list != null);
+    const realList = withReal.reduce((a, b) => a + b.list, 0);
+    const realPaidComparable = withReal.reduce((a, b) => a + b.real, 0);
+    const discount = realList > 0 ? 1 - realPaidComparable / realList : null; // fracción ahorrada frente al precio normal
+    const realPens = bought.filter((b) => b.real != null).reduce((a, b) => a + b.n, 0);
+
+    // Ritmo: recta de mínimos cuadrados sobre los pesajes desde el inicio (kg por semana).
+    const series = weights.filter((w) => !baseline || w.date >= baseline.date);
+    let rate = null;
+    if (series.length >= 2 && daysBetween(series[0].date, series[series.length - 1].date) >= 7) {
+      const xs = series.map((w) => daysBetween(series[0].date, w.date)), ys = series.map((w) => w.value);
+      const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
+      const sxy = xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0), sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+      rate = sxx ? sxy / sxx * 7 : null;
+    }
+
+    // Proyecciones con la dosis actual.
+    const monthly = { normal: price('Wegovy', latestDose, 0), farmacard: price('Wegovy', latestDose, 1) };
+    monthly.real = discount != null && monthly.normal != null ? monthly.normal * (1 - discount) : null;
+    const costFor = (pens) => ({
+      normal: monthly.normal == null ? null : pens * monthly.normal,
+      farmacard: monthly.farmacard == null ? null : pens * monthly.farmacard,
+      real: monthly.real == null ? null : pens * monthly.real,
+    });
+    const goalEntry = upTo.filter((e) => e.kind === 'meta' && e.measures?.Indicador === 'Peso (kg)')
+      .sort((a, b) => b.date.localeCompare(a.date) || (b.created || 0) - (a.created || 0))[0];
+    const goal = Number(goalEntry?.measures?.['Valor objetivo']) || null;
+    let toGoal = null;
+    if (goal && latest && rate < 0 && latest.value > goal) {
+      const weeksLeft = (latest.value - goal) / -rate;
+      const date = new Date(parseKey(latest.date)); date.setDate(date.getDate() + Math.round(weeksLeft * 7));
+      const pens = Math.ceil(weeksLeft / DOSES_PER_PEN);
+      toGoal = { goal, weeks: weeksLeft, date: date.toLocaleDateString('sv'), pens, cost: costFor(pens) };
+    }
+    const weeksAtLatest = latest ? daysBetween(start, latest.date) / 7 : 0;
+    let atWeek68 = null;
+    if (baseline && latest && rate < 0 && weeksAtLatest < 68) {
+      const kg = latest.value + rate * (68 - weeksAtLatest);
+      atWeek68 = { kg, pct: (baseline.value - kg) / baseline.value * 100, pens: Math.ceil((68 - weeksAtLatest) / DOSES_PER_PEN) };
+      atWeek68.cost = costFor(atWeek68.pens);
+    }
 
     return {
-      day, start, applications, weights, baseline, latest, height, lost, runs, penRows, estimated, totalPens,
+      estimate, discount, realPens, realList, realPaidComparable, rate, monthly, latestDose, toGoal, atWeek68, costFor,
+      day, start, applications, weights, baseline, latest, height, lost, runs, bought, missing, boughtPens, missingPens, totalPens,
       normal, farmacard, unpriced, paid,
       pct: baseline && lost ? lost / baseline.value * 100 : 0,
       weeks: Math.floor(daysBetween(start, day) / 7) + 1,
-      perKg: lost > 0.1 ? { normal: normal / lost, farmacard: farmacard / lost } : null,
+      perKg: lost > 0.1 ? {
+        normal: normal / lost, farmacard: farmacard / lost,
+        listNormal: estimate.normal / lost, listFc: estimate.farmacard / lost,
+      } : null,
+      perWeek: { normal: normal / Math.max(1, applications.length), farmacard: farmacard / Math.max(1, applications.length) },
     };
   }
 
@@ -127,6 +203,45 @@
     });
   }
 
+  /* ---------- Indicadores y proyecciones (tarjeta y resumen) ---------- */
+
+  const pctWhole = (fraction) => Math.round(fraction * 100) + ' %';
+  const signedKg = (kg) => (kg > 0 ? '−' : '+') + num.format(Math.abs(kg)) + ' kg';
+
+  function indicatorRows(d) {
+    const rows = [];
+    if (d.baseline && d.latest) rows.push(['Kilos bajados', signedKg(d.lost) + ' (' + num.format(Math.abs(d.pct)) + ' %) desde ' + num.format(d.baseline.value) + ' kg el ' + fmtDate(d.baseline.date)]);
+    const num2 = new Intl.NumberFormat('es-UY', { maximumFractionDigits: 2 });
+    if (d.rate != null) rows.push(['Ritmo (recta de tus pesajes)', (d.rate < 0 ? '−' : '+') + num2.format(Math.abs(d.rate)) + ' kg por semana (≈ ' + (d.rate < 0 ? '−' : '+') + num.format(Math.abs(d.rate) * 52 / 12) + ' kg por mes)']);
+    if (d.perKg) {
+      rows.push(['Costo por kilo con tu gasto real', money(d.perKg.normal) + (d.missingPens ? ' (' + money(d.perKg.farmacard) + ' si lo no registrado fue con Farmacard)' : '')]);
+      rows.push(['Costo por kilo a precio de lista', money(d.perKg.listNormal) + ' normal · ' + money(d.perKg.listFc) + ' Farmacard']);
+    }
+    rows.push(['Costo por semana de tratamiento', money(d.perWeek.normal) + (d.missingPens ? ' (' + money(d.perWeek.farmacard) + ' con Farmacard en lo no registrado)' : '')]);
+    if (d.discount != null) rows.push(['Ahorro en tus compras', money(d.realList - d.realPaidComparable) + ' frente al precio normal (' + pctWhole(d.discount) + ' de descuento promedio)']);
+    rows.push(['Compras registradas', d.realPens + ' de ' + d.estimate.pens + ' plumas usadas']);
+    return rows;
+  }
+
+  function projectionRows(d) {
+    const fmt = (c) => [money(c.normal), money(c.farmacard), c.real == null ? '—' : money(c.real)];
+    const rows = [['Próximo mes (1 pluma de ' + mg(d.latestDose) + ')', ...fmt(d.costFor(1))]];
+    if (d.toGoal) rows.push(['Hasta tu meta de ' + num.format(d.toGoal.goal) + ' kg (≈ ' + Math.ceil(d.toGoal.weeks) + ' semanas, ' + d.toGoal.pens + ' plumas, ~' + fmtDate(d.toGoal.date) + ')', ...fmt(d.toGoal.cost)]);
+    if (d.atWeek68) rows.push(['Hasta la semana 68 (duración de STEP 1, ' + d.atWeek68.pens + ' plumas)', ...fmt(d.atWeek68.cost)]);
+    return rows;
+  }
+
+  function projectionNote(d) {
+    const parts = [];
+    if (d.atWeek68) parts.push('A este ritmo, en la semana 68 estarías en ≈ ' + num.format(d.atWeek68.kg) + ' kg (−' + num.format(d.atWeek68.pct) + ' % desde el inicio); la media de STEP 1 fue −14,9 %.');
+    if (d.rate == null) parts.push('Hacen falta pesajes de al menos una semana para calcular el ritmo y proyectar.');
+    else if (d.rate >= 0) parts.push('Por ahora no hay una tendencia de bajada para proyectar fechas.');
+    if (d.discount == null) parts.push('"Con tu descuento" se calcula cuando haya compras registradas con importe pagado.');
+    else parts.push('"Con tu descuento" aplica el descuento promedio de tus compras registradas; una oferta puntual puede no repetirse.');
+    parts.push('Proyección lineal con tus pesajes: en la práctica la bajada suele enlentecerse con el tiempo. Precios de la dosis actual.');
+    return parts.join(' ');
+  }
+
   /* ---------- Tarjeta en Mi salud ---------- */
 
   let last = { entries: [], day: null };
@@ -142,18 +257,34 @@
 
     $('#tStart').textContent = 'Desde el ' + fmtDate(data.start) + ' · semana ' + data.weeks + ' · ' +
       data.applications.length + (data.applications.length === 1 ? ' aplicación' : ' aplicaciones');
-    $('#tSpent').textContent = money(data.normal);
-    $('#tSpentFc').textContent = money(data.farmacard);
-    $('#tPens').textContent = data.totalPens + (data.totalPens === 1 ? ' pluma' : ' plumas') +
-      (data.estimated ? ' (estimadas: 4 aplicaciones = 1 pluma; registra tus compras para usar las reales)' : ' registradas') +
-      (data.unpriced ? ' · ' + data.unpriced + ' sin precio cargado' : '') +
-      (data.paid ? ' · Pagado según tus compras: ' + money(data.paid) : '');
-    $('#tPerKg').textContent = data.perKg ? money(data.perKg.normal) : '—';
-    $('#tPerKgFc').textContent = data.perKg ? money(data.perKg.farmacard) : '—';
-    $('#tPerKgNote').textContent = !data.baseline ? 'Registra tu peso para calcular el costo por kilo.'
-      : data.perKg ? 'Bajaste ' + num.format(data.lost) + ' kg (' + num.format(data.pct) + ' %) desde ' +
-        num.format(data.baseline.value) + ' kg el ' + fmtDate(data.baseline.date) + '. Se actualiza con cada pesaje.'
-      : 'Todavía no hay kilos bajados desde el inicio para calcularlo.';
+    const pl = (n) => n + (n === 1 ? ' pluma' : ' plumas');
+    $('#tReal').textContent = data.realPens ? money(data.paid) : '—';
+    $('#tRealSub').textContent = data.realPens
+      ? pl(data.realPens) + ' con compra registrada' + (data.discount != null ? ' · ' + pctWhole(data.discount) + ' menos que el precio normal' : '')
+      : 'Registra tus compras con el importe pagado.';
+    $('#tEst').textContent = money(data.estimate.normal);
+    $('#tEstFc').textContent = money(data.estimate.farmacard);
+    $('#tEstSub').textContent = pl(data.estimate.pens) + ' usadas (4 aplicaciones = 1 pluma)' +
+      (data.estimate.unpriced ? ' · ' + data.estimate.unpriced + ' sin precio cargado' : '');
+    $('#tMixed').textContent = data.missingPens && data.realPens
+      ? 'Gasto total probable: lo pagado + ' + pl(data.missingPens) + ' sin compra registrada = ' + money(data.normal) +
+        ' (o ' + money(data.farmacard) + ' si esas fueron con Farmacard).'
+      : '';
+    $('#tIndicators').replaceChildren(...indicatorRows(data).map(([k, v]) => {
+      const tr = el('tr'), th = el('th', k); th.scope = 'row';
+      tr.append(th, el('td', v));
+      return tr;
+    }));
+    // En el teléfono, cada proyección en su propio bloque: título y los tres montos debajo.
+    const heads = ['Lista', 'Farmacard', data.discount != null ? 'Con tu descuento (' + pctWhole(data.discount) + ')' : 'Con tu descuento'];
+    $('#tProjections').replaceChildren(...projectionRows(data).map(([k, ...vals]) => {
+      const li = el('li');
+      const grid = el('div', null, 't-proj-vals');
+      vals.forEach((v, i) => { const cell = el('div'); cell.append(el('small', heads[i]), el('b', v)); grid.append(cell); });
+      li.append(el('strong', k), grid);
+      return li;
+    }));
+    $('#tProjNote').textContent = projectionNote(data);
 
     const body = $('#tCompare');
     body.replaceChildren(...comparison(data.baseline?.value).map((o) => {
@@ -290,17 +421,30 @@
     page.append(el('h2', 'Semanas en cada dosis'), table(['Dosis', 'Semanas (aplicaciones)', 'Desde', 'Hasta'],
       data.runs.map((r) => [mg(r.dose), String(r.count), fmtDate(r.from), fmtDate(r.to)])));
 
-    const spending = table(['Plumas', 'Cantidad', 'Precio normal', 'Con Farmacard'],
-      [...data.penRows.map((r) => ['Wegovy ' + mg(r.dose), String(r.n), money(r.normal), money(r.farmacard)]),
-        ['Total', String(data.totalPens), money(data.normal), money(data.farmacard)],
-        ['Costo por kilo bajado', '', data.perKg ? money(data.perKg.normal) : '—', data.perKg ? money(data.perKg.farmacard) : '—']]);
+    const spending = table(['Plumas', 'Cantidad', 'Precio normal', 'Con Farmacard'], [
+      ...data.bought.map((b) => ['Compra del ' + fmtDate(b.date) + (b.dose ? ' · ' + mg(b.dose) : '') + (b.real != null ? ' (importe pagado)' : ' (precio de referencia)') + (b.note ? ' · ' + b.note : ''),
+        String(b.n), money(b.normal), money(b.farmacard)]),
+      ...data.missing.map((m) => ['Wegovy ' + mg(m.dose) + ' sin compra registrada (estimado)', String(m.n), money(m.normal), money(m.farmacard)]),
+      ['Total', String(data.totalPens), money(data.normal), money(data.farmacard)],
+      ['Costo por kilo bajado', '', data.perKg ? money(data.perKg.normal) : '—', data.perKg ? money(data.perKg.farmacard) : '—']]);
     spending.classList.add('totals');
     page.append(el('h2', 'Gasto en medicación'), spending);
-    page.append(el('p', (data.estimated ? 'Plumas estimadas a partir de las aplicaciones (1 pluma = 4 dosis semanales = 1 mes). '
-      : 'Plumas según las compras registradas (1 pluma = 4 dosis semanales = 1 mes). ') +
+    page.append(el('p', 'Las compras registradas figuran con el importe efectivamente pagado (igual en ambas columnas). ' +
+      'Las plumas usadas sin compra registrada se estiman a partir de las aplicaciones (1 pluma = 4 dosis semanales = 1 mes) ' +
+      'con los precios de referencia. ' +
       'Precios de Farmashop Uruguay al ' + fmtDate(prices.date) + ', en pesos uruguayos.' +
       (data.unpriced ? ' ' + data.unpriced + ' pluma(s) sin precio disponible, no incluidas en el total.' : '') +
-      (data.paid ? ' Importe efectivamente pagado según las compras registradas: ' + money(data.paid) + '.' : ''), 'report-note'));
+      (data.paid ? ' Total pagado según las compras registradas: ' + money(data.paid) + '.' : ''), 'report-note'));
+
+    const realVsList = table(['Gasto', 'Precio normal', 'Con Farmacard'], [
+      ['Costo real: compras registradas (' + data.realPens + ' plumas)', data.realPens ? money(data.paid) : '—', data.realPens ? money(data.paid) : '—'],
+      ['Costo estimado a precio de lista (' + data.estimate.pens + ' plumas usadas)', money(data.estimate.normal), money(data.estimate.farmacard)],
+    ]);
+    page.append(el('h2', 'Costo real y costo estimado'), realVsList);
+    const ind = table(['Indicador', 'Valor'], indicatorRows(data));
+    page.append(el('h2', 'Indicadores'), ind);
+    const proj = table(['Proyección con la dosis actual', 'Lista', 'Farmacard', data.discount != null ? 'Con tu descuento (' + pctWhole(data.discount) + ')' : 'Con tu descuento'], projectionRows(data));
+    page.append(el('h2', 'Proyecciones'), proj, el('p', projectionNote(data), 'report-note'));
 
     page.append(el('h2', 'Comparación de alternativas (dosis de mantenimiento)'), table(
       ['Opción', 'Costo mensual (normal / Farmacard)', 'Pérdida media en el ensayo', 'Costo por kg esperado*'],
