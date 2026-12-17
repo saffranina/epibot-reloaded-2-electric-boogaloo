@@ -20,6 +20,8 @@
     bienestar: { label: 'Bienestar' },
     // Texto libre: cómo estuvo el día. Uno por fecha.
     diario: { label: 'Mi día', daily: true },
+    // Marca que las comidas anotadas de ese día están completas (para promediar kcal solo en días completos).
+    completo: { label: 'Comidas del día completas', daily: true },
     apetito: { label: 'Apetito' },
     digestivo: { label: 'Digestión' },
     movilidad: { label: 'Movilidad y dolor' },
@@ -40,6 +42,7 @@
     meta: [['Indicador', ['Peso (kg)', 'Pasos diarios', 'Agua (vasos por día)', 'Sueño (h por día)', 'Distancia tolerada (m)']],
       measure('Valor objetivo'), ['Fecha objetivo (opcional)', 'date']],
     apetito: [...['Hambre física', 'Pensamientos sobre comida (food noise)', 'Antojos', 'Impulso de seguir comiendo',
+      'Obligación percibida de comer',
       'Saciedad precoz', 'Disfrute de la comida', 'Náuseas'].map(scale),
       ['Motivo de la ingesta', ['Hambre', 'Placer sensorial', 'Costumbre', 'Aburrimiento', 'Estrés', 'Necesidad nutricional', 'Otro']]],
     digestivo: [['Escala de Bristol (1–7)', 'number', 1, 7, 1], count('Evacuaciones'), count('Vómitos'),
@@ -77,6 +80,7 @@
       field.dataset.measure = label;
       field.value = saved[label] ?? (label === 'Moneda' ? 'UYU' : '');
       if (kind === 'compra' && label === 'Medicamento') field.setAttribute('list', 'knownMeds');
+      if (label === 'Zona del dolor') { field.setAttribute('list', 'painZones'); field.placeholder = 'Una zona por registro (ej. Lumbar)'; }
       wrapper.append(label, field);
       container.append(wrapper);
     }
@@ -312,6 +316,9 @@
       action.textContent = (total ? 'Editar ' : 'Cargar ') + (kind === 'pasos' ? 'pasos' : 'horas');
       if (kind === 'pasos') $('#healthStepsUnit').textContent = total?.value === 1 ? 'paso' : 'pasos';
     }
+    const complete = daily.find((entry) => entry.kind === 'completo');
+    $('#healthComplete').setAttribute('aria-pressed', String(!!complete));
+    $('#healthComplete').textContent = complete ? '✓ Día completo: registré todo lo que comí' : 'Registré todo lo que comí hoy';
     const journal = daily.find((entry) => entry.kind === 'diario');
     $('#healthJournal').textContent = journal ? journal.note : 'Todavía no escribiste cómo fue este día.';
     $('#healthJournal').classList.toggle('empty', !journal);
@@ -775,6 +782,17 @@
   $('#healthPrev').addEventListener('click', () => showDay(dayKey(addDays(parseKey(selectedDay), -1))));
   $('#healthNext').addEventListener('click', () => showDay(dayKey(addDays(parseKey(selectedDay), 1))));
   $('#healthToday').addEventListener('click', () => showDay(todayKey()));
+  // Marcar o desmarcar el día como completo (todas las comidas anotadas).
+  $('#healthComplete').addEventListener('click', () => {
+    const existing = entries.find((entry) => entry.kind === 'completo' && entry.date === selectedDay);
+    try {
+      if (existing) localStorage.removeItem(existing.key);
+      else localStorage.setItem(diaryPrefix + crypto.randomUUID(), JSON.stringify({ kind: 'completo', date: selectedDay, created: Date.now() }));
+      refresh(existing ? 'El día ya no está marcado como completo.' : 'Día marcado como completo: sus kcal cuentan para el promedio.');
+    } catch {
+      status.textContent = 'No se pudo guardar el registro en este navegador.';
+    }
+  });
   for (const button of dialog.querySelectorAll('[data-health-quick]')) {
     button.addEventListener('click', () => {
       const kind = button.dataset.healthQuick;

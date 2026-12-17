@@ -135,6 +135,7 @@
             <p class="health-kcal"><strong id="healthKcal">—</strong> kcal</p>
             <p class="health-caption" id="healthMeals">Todavía no hay comidas.</p>
             <button type="button" class="health-food-add" data-health-kind="comida">+ Comida o kcal</button>
+            <button type="button" class="link-btn health-complete" id="healthComplete" aria-pressed="false">Registré todo lo que comí hoy</button>
           </div>
           <img src="img/duo-escriben.webp" alt="" width="128" height="100" loading="lazy">
         </section>
@@ -270,6 +271,7 @@
   </main>
 
   <article id="clinicalReport" hidden></article>
+  <datalist id="painZones"><option>Lumbar</option><option>Rodillas</option><option>Rodilla derecha</option><option>Rodilla izquierda</option><option>Cadera</option><option>Cervical</option><option>Hombro</option></datalist>
   <div id="treatmentReportBox" class="report-box" hidden>
     <div class="report-toolbar">
       <button type="button" class="link-btn" id="tReportClose">‹ Volver</button>

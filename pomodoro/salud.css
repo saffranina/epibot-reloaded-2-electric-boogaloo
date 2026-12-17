@@ -257,3 +257,6 @@ body.report-open { overflow: hidden; }
   #treatmentReport h2 { break-after: avoid; }
   #treatmentReport table, #treatmentReport .report-chart, #treatmentReport .report-facts { break-inside: avoid; }
 }
+
+.health-complete { display: block; margin-top: 6px; font-size: 13.5px; text-align: left; }
+.health-complete[aria-pressed="true"] { color: var(--gold); font-weight: 600; }
