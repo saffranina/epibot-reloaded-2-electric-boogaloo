@@ -378,11 +378,14 @@
         }
       }
     }
+    const stats = new Map();
     const rows = [...series].map(([name, pts]) => {
       pts.sort((a, b) => a.date.localeCompare(b.date));
       const recent = pts.filter((p) => p.date >= recentFrom).map((p) => p.value);
       const values = pts.map((p) => p.value);
       const lastPt = pts[pts.length - 1];
+      stats.set(name, { days: new Set(pts.map((p) => p.date)).size, avg: avg(values), recent: recent.length ? avg(recent) : null,
+        min: Math.min(...values), max: Math.max(...values), last: lastPt, n: pts.length });
       return [name, String(new Set(pts.map((p) => p.date)).size), fmtN(avg(values)), recent.length ? fmtN(avg(recent)) : '—',
         fmtN(Math.min(...values)) + ' – ' + fmtN(Math.max(...values)), fmtN(lastPt.value) + ' (' + fmtDate(lastPt.date) + ')'];
     });
@@ -397,7 +400,92 @@
       [e.drug, e.action, e.value != null ? fmtN(e.value, 2) + ' mg' : '', e.frequency].filter(Boolean).join(' · ')]);
     const reactions = inRange.filter((e) => e.kind === 'wegovy' && e.measures?.['Reacción observada']).map((e) => [fmtDate(e.date),
       [mg(e.value), e.measures['Reacción observada'], e.measures['Intensidad de la reacción (0–10)'] != null ? 'intensidad ' + e.measures['Intensidad de la reacción (0–10)'] + '/10' : ''].filter(Boolean).join(' · ')]);
-    return { rows, labs, events, meds, reactions, count: inRange.length, recentFrom };
+    return { rows, stats, labs, events, meds, reactions, count: inRange.length, recentFrom };
+  }
+
+  /* ---------- Resumen narrativo (para leer sin tablas) ---------- */
+
+  function narrative(d, h) {
+    const paragraphs = [];
+    const list = (items) => items.length <= 1 ? items.join('') : items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
+    const weeksWord = (n) => n + (n === 1 ? ' semana' : ' semanas');
+    const stat = (re) => [...h.stats].find(([name]) => re.test(name))?.[1];
+    // Promedio con su unidad y, si cambió, el de las últimas 4 semanas al final: "6.050 pasos por día (6.800 en las últimas 4 semanas)".
+    const both = (st, digits = 1, unit = '') => fmtN(st.avg, digits) + unit +
+      (st.recent != null && Math.abs(st.recent - st.avg) >= 0.05 * Math.max(1, Math.abs(st.avg))
+        ? ' (' + fmtN(st.recent, digits) + ' en las últimas 4 semanas)' : '');
+    const bmi = (kg) => d.height ? ', IMC ' + num.format(kg / (d.height.value / 100) ** 2) : '';
+
+    // Tratamiento y escalada.
+    const steps = d.runs.map((r, i) => i === d.runs.length - 1
+      ? mg(r.dose) + ' desde el ' + fmtDate(r.from) + ' (' + weeksWord(r.count) + ' hasta ahora)'
+      : mg(r.dose) + ' durante ' + weeksWord(r.count));
+    const gap = d.weeks - d.applications.length;
+    paragraphs.push('Inició Wegovy (semaglutida) el ' + fmtDate(d.start) + ' y al ' + fmtDate(d.day) + ' lleva ' + weeksWord(d.weeks) +
+      ' de tratamiento, con ' + d.applications.length + ' aplicaciones registradas. Dosis: ' + list(steps) + '.' +
+      (gap > 0 ? ' No hay aplicación registrada en ' + weeksWord(gap) + ' del período.' : ''));
+
+    // Peso.
+    if (d.baseline && d.latest && d.latest !== d.baseline) {
+      let text = 'El peso pasó de ' + num.format(d.baseline.value) + ' kg (' + fmtDate(d.baseline.date) + bmi(d.baseline.value) + ') a ' +
+        num.format(d.latest.value) + ' kg (' + fmtDate(d.latest.date) + bmi(d.latest.value) + '): ' +
+        (d.lost > 0 ? 'bajó ' : 'subió ') + num.format(Math.abs(d.lost)) + ' kg, un ' + num.format(Math.abs(d.pct)) + ' % ' + (d.lost > 0 ? 'menos' : 'más') + '.';
+      if (d.rate != null) text += ' El ritmo promedio fue de ' + new Intl.NumberFormat('es-UY', { maximumFractionDigits: 2 }).format(Math.abs(d.rate)) +
+        ' kg por semana' + (d.rate < 0 ? ' de bajada' : ' de suba') + '.';
+      text += ' Como referencia, en el ensayo STEP 1 la pérdida media con 2,4 mg fue de 14,9 % a las 68 semanas.';
+      if (d.toGoal) text += ' Si siguiera a este ritmo, llegaría a su meta de ' + num.format(d.toGoal.goal) + ' kg hacia ' +
+        new Intl.DateTimeFormat('es-UY', { month: 'long', year: 'numeric' }).format(parseKey(d.toGoal.date)) + ' (proyección lineal, solo orientativa).';
+      paragraphs.push(text);
+    } else {
+      paragraphs.push('No hay pesajes suficientes en el período para describir la evolución del peso.');
+    }
+
+    // Tolerancia: reacciones y escalas digestivas o de apetito.
+    const tol = [];
+    if (h.reactions.length) tol.push('Registró ' + h.reactions.length + (h.reactions.length === 1 ? ' reacción' : ' reacciones') +
+      ' después de aplicaciones: ' + list(h.reactions.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
+    const scales = [[/Náuseas/, 'náuseas'], [/Vómitos/, 'vómitos por día con registro'], [/Hambre física/, 'hambre física'],
+      [/food noise/, 'pensamientos sobre comida'], [/Antojos/, 'antojos'], [/Cólicos/, 'cólicos'], [/Reflujo/, 'reflujo nocturno'],
+      [/Bristol/, 'escala de Bristol']];
+    const scaleText = scales.map(([re, label]) => {
+      const st = stat(re);
+      return st ? label + ' ' + both(st, 1, /Bristol|Vómitos/.test(re.source) ? '' : '/10') : null;
+    }).filter(Boolean);
+    if (scaleText.length) tol.push('En las escalas que anotó (promedio de los días con registro): ' + list(scaleText) + '.');
+    paragraphs.push(tol.length ? tol.join(' ') : 'No registró reacciones ni síntomas digestivos en este período.');
+
+    // Hábitos y signos.
+    const habits = [];
+    const kcal = stat(/^Energía anotada/), water = stat(/^Agua/), sleep = stat(/^Sueño/), stepsSt = stat(/^Pasos/);
+    if (kcal) habits.push('una ingesta anotada de ' + both(kcal, 0, ' kcal por día') + ' en ' + kcal.days + ' días con registro');
+    if (water) habits.push(both(water, 1, ' vasos de agua por día'));
+    if (sleep) habits.push(both(sleep, 1, ' horas de sueño'));
+    if (stepsSt) habits.push(both(stepsSt, 0, ' pasos por día'));
+    const sys = stat(/sistólica/), dia = stat(/diastólica/), hr = stat(/Frecuencia cardíaca/);
+    let signs = '';
+    if (sys && dia) signs = ' Presión arterial promedio ' + fmtN(sys.avg, 0) + '/' + fmtN(dia.avg, 0) + ' mmHg en ' + sys.n +
+      (sys.n === 1 ? ' medición' : ' mediciones') + '; la última, ' + fmtN(sys.last.value, 0) + '/' + fmtN(dia.last.value, 0) + ' mmHg el ' + fmtDate(sys.last.date) + '.';
+    if (hr) signs += ' Frecuencia cardíaca promedio ' + fmtN(hr.avg, 0) + ' lpm.';
+    if (habits.length || signs) paragraphs.push((habits.length ? 'En promedio registró ' + list(habits) + '.' : '') + signs);
+
+    // Otra información clínica.
+    const other = [];
+    if (h.meds.length) other.push('Otra medicación: ' + list(h.meds.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
+    if (h.labs.length) other.push('Laboratorio: ' + list(h.labs.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
+    if (h.events.length) other.push('Eventos: ' + list(h.events.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
+    if (other.length) paragraphs.push(other.join(' '));
+
+    // Costo.
+    let cost = d.realPens
+      ? 'Pagó ' + money(d.paid) + ' por ' + d.realPens + (d.realPens === 1 ? ' pluma' : ' plumas') + ' con compra registrada' +
+        (d.discount != null ? ' (' + pctWhole(d.discount) + ' menos que el precio normal)' : '') + '. '
+      : 'No hay compras registradas con importe. ';
+    cost += 'Sumando a precio de lista las plumas usadas sin compra registrada, el gasto total estimado es de ' + money(d.normal) + '.';
+    if (d.perKg) cost += ' Eso equivale a ' + money(d.perKg.normal) + ' por kilo bajado.';
+    if (d.monthly.normal != null) cost += ' Con la dosis actual (' + mg(d.latestDose) + '), un mes de tratamiento cuesta ' + money(d.monthly.normal) +
+      ' a precio normal o ' + money(d.monthly.farmacard) + ' con Farmacard.';
+    paragraphs.push(cost);
+    return paragraphs;
   }
 
   /* ---------- Resumen para el control ---------- */
@@ -474,6 +562,11 @@
     const dl = el('dl', null, 'report-facts');
     for (const [k, v] of facts) dl.append(el('dt', k), el('dd', v));
 
+    // Lo primero que se lee: un resumen en prosa. Las tablas quedan como respaldo.
+    const health = healthSummary(last.entries, data.start, data.day);
+    page.append(el('h2', 'Resumen'), ...narrative(data, health).map((t) => el('p', t, 'report-prose')),
+      el('p', 'Datos registrados por la paciente en la app; los días sin registro no se cuentan. El detalle está en las tablas que siguen.', 'report-note'));
+
     page.append(el('h2', 'Evolución del peso'), dl, weightChart(data),
       el('p', 'Las líneas verticales marcan cada cambio de dosis.', 'report-note'));
 
@@ -517,7 +610,6 @@
       'tirzepatida logró −20,2 % y la semaglutida −13,7 %.', 'report-note'));
 
     // Datos de salud registrados en el mismo período (desde el inicio del tratamiento).
-    const health = healthSummary(last.entries, data.start, data.day);
     page.append(el('h2', 'Resumen de mis registros de salud'),
       el('p', 'Del ' + fmtDate(data.start) + ' al ' + fmtDate(data.day) + ' · ' + health.count + ' registros. Los promedios usan solo los días con registro; "últimas 4 semanas" desde el ' + fmtDate(health.recentFrom) + '.', 'report-note'));
     if (health.rows.length) page.append(table(['Dato', 'Días con registro', 'Promedio', 'Últimas 4 semanas', 'Rango', 'Último'], health.rows));

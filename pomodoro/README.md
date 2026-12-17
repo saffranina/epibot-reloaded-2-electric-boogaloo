@@ -62,6 +62,7 @@ La tarjeta **Costo-beneficio de Wegovy** (debajo del peso, en el diario) muestra
 - **Proyecciones** con la dosis actual (lista, Farmacard y con tu descuento): el próximo mes, hasta tu meta de peso (fecha estimada) y hasta la semana 68 de STEP 1.
 - **Comparador** de Wegovy 2,4 mg frente a Mounjaro 5 y 10 mg: costo mensual, pérdida media en los ensayos y costo por kilo esperado.
 - **Resumen para el control** con:
+  - un **resumen narrativo** al principio, para leer sin tablas (tratamiento y dosis, peso, tolerancia, hábitos, otra información clínica y gasto);
   - la curva de peso, el % bajado y las semanas en cada dosis;
   - el gasto, los indicadores y las proyecciones;
   - un **resumen de tus registros de salud** (promedios desde el inicio y en las últimas 4 semanas, rangos y últimos valores; reacciones, otra medicación, laboratorio y eventos);
