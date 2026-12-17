@@ -63,10 +63,21 @@
       const cols = Math.max(...rows.map((r) => r.length));
       font(8.5);
       // Ancho de cada columna según su texto más largo (con mínimo y máximo).
+      // Mínimo de cada columna: su palabra más larga (en negrita, por los encabezados), para no partir palabras.
+      font(8.5, 'bold');
+      const minimum = Array.from({ length: cols }, (_, c) => Math.max(12, ...rows.flatMap((r) =>
+        clean(r[c] || '').split(/\s+/).map((word) => doc.getTextWidth(word) + 4))));
+      font(8.5);
       const natural = Array.from({ length: cols }, (_, c) =>
-        Math.min(70, Math.max(14, ...rows.map((r) => doc.getTextWidth(clean(r[c] || '')) + 4))));
-      const sum = natural.reduce((a, b) => a + b, 0);
-      const widths = natural.map((w) => w * width / sum);
+        Math.max(minimum[c], Math.min(70, ...[Math.max(...rows.map((r) => doc.getTextWidth(clean(r[c] || '')) + 4))])));
+      // Repartir el ancho: cada columna recibe su mínimo y el resto se reparte según el ancho natural.
+      const minSum = minimum.reduce((a, b) => a + b, 0);
+      const extra = natural.map((n, c) => n - minimum[c]), extraSum = extra.reduce((a, b) => a + b, 0);
+      const widths = minSum >= width
+        ? minimum.map((m) => m * width / minSum)
+        : minimum.map((m, c) => m + (extraSum ? extra[c] * Math.min(1, (width - minSum) / extraSum) : 0));
+      const spare = width - widths.reduce((a, b) => a + b, 0);
+      if (spare > 0) widths.forEach((w, c) => { widths[c] = w + spare * w / (width - spare); });
       const pad = 1.6, lh = lineH(8.5);
       rows.forEach((row, ri) => {
         const isHead = ri < headerRows;

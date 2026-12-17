@@ -388,7 +388,11 @@
       if (!allDates) renderDay();
       renderHistory();
       // Avisar a tratamiento.js (costo-beneficio) que hay datos nuevos.
-      document.dispatchEvent(new CustomEvent('salud:refresh', { detail: { entries, selectedDay, allDates } }));
+      document.dispatchEvent(new CustomEvent('salud:refresh', { detail: { entries, selectedDay, allDates,
+        // Mismo texto que el historial, para el anexo del resumen.
+        describe: (entry) => [entryTitle(entry), entry.site, entry.note, clinicalText(entry).replace(/\n/g, ' · '),
+          (entry.ingredients || []).map(mealCalculator.describe).join(', ')].filter(Boolean).join(' · '),
+        label: (kind) => types[kind]?.label || kind } }));
       $('#clinicalTrends').hidden = !allDates || medicationView;
       if (allDates && !medicationView) renderSeries();
       $('#healthExport').disabled = !entries.length;

@@ -329,7 +329,7 @@
   }
 
   document.addEventListener('salud:refresh', (e) => {
-    last = { entries: e.detail.entries, day: e.detail.selectedDay };
+    last = { entries: e.detail.entries, day: e.detail.selectedDay, describe: e.detail.describe, label: e.detail.label };
     render();
   });
   $('#tPriceDate')?.addEventListener('change', (e) => { prices.date = e.target.value; savePrices(); });
@@ -340,6 +340,65 @@
     $('#tPrices').replaceChildren();
     render();
   });
+
+  /* ---------- Resumen de los datos de salud registrados ---------- */
+
+  const avg = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const fmtN = (v, d = 1) => new Intl.NumberFormat('es-UY', { maximumFractionDigits: d }).format(v);
+
+  // Una fila por dato: días con registro, promedio en todo el período y en las últimas 4 semanas,
+  // rango y último valor. Los días sin registro no cuentan (no se rellenan con ceros).
+  function healthSummary(entries, from, to) {
+    const inRange = entries.filter((e) => e.date >= from && e.date <= to);
+    const recentFrom = (() => { const d = parseKey(to); d.setDate(d.getDate() - 27); return d.toLocaleDateString('sv'); })();
+    const series = new Map(); // nombre -> [{date, value}]
+    const add = (name, date, value) => {
+      if (value == null || value === '' || !Number.isFinite(Number(value))) return;
+      if (!series.has(name)) series.set(name, []);
+      series.get(name).push({ date, value: Number(value) });
+    };
+    // Totales por día para lo que se suma en el día.
+    const daily = (kind, name) => {
+      const byDay = new Map();
+      for (const e of inRange.filter((x) => x.kind === kind && x.value != null)) byDay.set(e.date, (byDay.get(e.date) || 0) + Number(e.value));
+      for (const [date, v] of byDay) add(name, date, v);
+    };
+    daily('comida', 'Energía anotada (kcal por día)');
+    daily('agua', 'Agua (vasos por día)');
+    daily('cafe', 'Café (tazas por día)');
+    for (const e of inRange) {
+      if (e.kind === 'pasos') add('Pasos por día', e.date, e.value);
+      if (e.kind === 'sueno') add('Sueño (h)', e.date, e.value);
+      if (e.kind === 'presion') { add('Presión sistólica (mmHg)', e.date, e.value); add('Presión diastólica (mmHg)', e.date, e.diastolic); }
+      // Escalas y medidas de los registros clínicos (apetito, digestión, ánimo, dolor, reacciones…).
+      for (const [key, value] of Object.entries(e.measures || {})) {
+        if (['Lote', 'Importe pagado', 'Valor objetivo', 'Cantidad de plumas', 'Dosis de la pluma (mg)', 'Dosis restantes en la pluma', 'Resultado'].includes(key)) continue;
+        if (typeof value === 'number' || (/^\d+([.,]\d+)?$/.test(String(value)))) {
+          add((last.label ? last.label(e.kind) : e.kind) + ': ' + key, e.date, String(value).replace(',', '.'));
+        }
+      }
+    }
+    const rows = [...series].map(([name, pts]) => {
+      pts.sort((a, b) => a.date.localeCompare(b.date));
+      const recent = pts.filter((p) => p.date >= recentFrom).map((p) => p.value);
+      const values = pts.map((p) => p.value);
+      const lastPt = pts[pts.length - 1];
+      return [name, String(new Set(pts.map((p) => p.date)).size), fmtN(avg(values)), recent.length ? fmtN(avg(recent)) : '—',
+        fmtN(Math.min(...values)) + ' – ' + fmtN(Math.max(...values)), fmtN(lastPt.value) + ' (' + fmtDate(lastPt.date) + ')'];
+    });
+
+    // Lo que no es número: laboratorio, eventos clínicos y otra medicación.
+    const labs = inRange.filter((e) => e.kind === 'laboratorio').map((e) => [fmtDate(e.date),
+      [e.measures?.['Análisis'], [e.measures?.Resultado, e.measures?.Unidad].filter(Boolean).join(' '),
+        e.measures?.['Intervalo de referencia del laboratorio'] ? 'ref. ' + e.measures['Intervalo de referencia del laboratorio'] : ''].filter(Boolean).join(' · ')]);
+    const events = inRange.filter((e) => e.kind === 'evento').map((e) => [fmtDate(e.date),
+      [e.measures?.['Tipo de evento'], e.measures?.['Descripción'], e.note].filter(Boolean).join(' · ')]);
+    const meds = inRange.filter((e) => e.kind === 'medicacion').map((e) => [fmtDate(e.date),
+      [e.drug, e.action, e.value != null ? fmtN(e.value, 2) + ' mg' : '', e.frequency].filter(Boolean).join(' · ')]);
+    const reactions = inRange.filter((e) => e.kind === 'wegovy' && e.measures?.['Reacción observada']).map((e) => [fmtDate(e.date),
+      [mg(e.value), e.measures['Reacción observada'], e.measures['Intensidad de la reacción (0–10)'] != null ? 'intensidad ' + e.measures['Intensidad de la reacción (0–10)'] + '/10' : ''].filter(Boolean).join(' · ')]);
+    return { rows, labs, events, meds, reactions, count: inRange.length, recentFrom };
+  }
 
   /* ---------- Resumen para el control ---------- */
 
@@ -457,9 +516,28 @@
       'predicen el resultado individual. En el ensayo comparativo directo SURMOUNT-5 (72 semanas, dosis máxima tolerada), la ' +
       'tirzepatida logró −20,2 % y la semaglutida −13,7 %.', 'report-note'));
 
+    // Datos de salud registrados en el mismo período (desde el inicio del tratamiento).
+    const health = healthSummary(last.entries, data.start, data.day);
+    page.append(el('h2', 'Resumen de mis registros de salud'),
+      el('p', 'Del ' + fmtDate(data.start) + ' al ' + fmtDate(data.day) + ' · ' + health.count + ' registros. Los promedios usan solo los días con registro; "últimas 4 semanas" desde el ' + fmtDate(health.recentFrom) + '.', 'report-note'));
+    if (health.rows.length) page.append(table(['Dato', 'Días con registro', 'Promedio', 'Últimas 4 semanas', 'Rango', 'Último'], health.rows));
+    else page.append(el('p', 'No hay mediciones numéricas registradas en este período.', 'report-note'));
+    for (const [titleText, rows] of [['Reacciones anotadas en las aplicaciones', health.reactions], ['Otra medicación', health.meds],
+      ['Laboratorio', health.labs], ['Eventos clínicos', health.events]]) {
+      if (rows.length) page.append(el('h3', titleText), table(['Fecha', 'Detalle'], rows));
+    }
+
     const refs = el('ol', null, 'report-refs');
     for (const key of ['step1', 'surmount1', 'surmount5']) refs.append(el('li', REFS[key]));
     page.append(el('h2', 'Referencias'), refs);
+
+    // Anexo: todos los registros del período, tal como se anotaron.
+    if (last.describe) {
+      const raw = last.entries.filter((e) => e.date >= data.start && e.date <= data.day)
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+      page.append(el('h2', 'Anexo: registros completos del período (' + raw.length + ')'),
+        table(['Fecha', 'Hora', 'Registro'], raw.map((e) => [fmtDate(e.date), e.time || '', last.describe(e)])));
+    }
     report.replaceChildren(page);
   }
 
