@@ -475,20 +475,18 @@
   }
   $('#tReportBtn')?.addEventListener('click', openReport);
   $('#tReportClose')?.addEventListener('click', closeReport);
-  $('#tReportPrint')?.addEventListener('click', () => window.print());
-  $('#tReportShare')?.addEventListener('click', async () => {
-    // Comparte el resumen como página HTML (se abre en cualquier navegador o se imprime a PDF).
-    const css = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; } })
-      .filter((t) => t.includes('report')).join('\n');
-    const html = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
-      `<title>Resumen de tratamiento</title><style>body{margin:0;background:#fff}${css}</style>${$('#treatmentReport').outerHTML}</html>`;
-    const file = new File([html], 'resumen-tratamiento-' + new Date().toLocaleDateString('sv') + '.html', { type: 'text/html' });
+  $('#tReportPrint')?.addEventListener('click', async () => {
+    const button = $('#tReportPrint'), label = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Generando…';
     try {
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Resumen de tratamiento' });
-      else {
-        const a = el('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      }
-    } catch { /* la persona canceló */ }
+      await window.FocoPDF.share($('#treatmentReport'), 'resumen-tratamiento-' + new Date().toLocaleDateString('sv') + '.pdf',
+        'Resumen de tratamiento con Wegovy');
+    } catch {
+      alert('No se pudo generar el PDF. Cierra y vuelve a abrir la app, e inténtalo de nuevo.');
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
   });
 })();

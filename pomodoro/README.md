@@ -65,6 +65,8 @@ La tarjeta **Costo-beneficio de Wegovy** (debajo del peso, en el diario) muestra
 
 Los precios (Farmashop Uruguay, al 17/12/2026) se editan en la misma tarjeta y se guardan en el dispositivo.
 
+El resumen y el historial se exportan como **PDF generado en la app** (con [jsPDF](https://github.com/parallax/jsPDF), licencia MIT, incluido en `vendor/`). Se abre el menú Compartir del iPhone para guardarlo en Archivos o enviarlo, porque las apps instaladas en la pantalla de inicio no pueden imprimir.
+
 Referencias: STEP 1 (Wilding et al., N Engl J Med 2021;384:989-1002), SURMOUNT-1 (Jastreboff et al., N Engl J Med 2022;387:205-216) y SURMOUNT-5 (Aronne et al., N Engl J Med 2025;393:26-36).
 
 ## Instalar en iPhone

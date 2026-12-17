@@ -731,8 +731,7 @@
   }
   $('#basalForm').addEventListener('input', renderBasal);
   $('#basalForm').addEventListener('submit', e => e.preventDefault());
-  window.addEventListener('afterprint', () => $('#clinicalReport').replaceChildren());
-  $('#clinicalPrint').addEventListener('click', () => {
+  $('#clinicalPrint').addEventListener('click', async () => {
     const report = $('#clinicalReport'), title = document.createElement('h1');
     title.textContent = 'Historial de salud';
     report.replaceChildren(title);
@@ -742,7 +741,14 @@
         (entry.ingredients || []).map(mealCalculator.describe).join(', ')].filter(Boolean).join(' · ');
       report.append(p);
     }
-    window.print();
+    // PDF generado en la app: en el iPhone, la app instalada no puede imprimir.
+    try {
+      await window.FocoPDF.share(report, 'historial-salud-' + todayKey() + '.pdf', 'Historial de salud');
+    } catch {
+      status.textContent = 'No se pudo generar el PDF. Cierra y vuelve a abrir la app, e inténtalo de nuevo.';
+    } finally {
+      report.replaceChildren();
+    }
   });
   $('#healthDiaryBtn').addEventListener('click', () => showView(false));
   $('#medTab').addEventListener('click', () => showView(true, true));
