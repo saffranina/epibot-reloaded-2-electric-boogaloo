@@ -1,0 +1,9 @@
+{
+  "name": "foco-pruebas",
+  "private": true,
+  "description": "Pruebas de Foco. La app no tiene dependencias ni compilación; esto solo corre pruebas.",
+  "scripts": {
+    "test": "node --test pruebas/*.test.js",
+    "test:navegador": "node --test pruebas/navegador/*.test.js"
+  }
+}

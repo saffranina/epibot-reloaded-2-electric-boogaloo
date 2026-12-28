@@ -611,7 +611,10 @@
         isMed(entry) ? decimal : '', entry.frequency || '']);
     }
     const csv = rows.map((row) => row.map(csvCell).join(';')).join('\r\n');
-    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
+    // La app del iPhone no puede descargar archivos: usa el menú Compartir.
+    if (window.FocoPanel?.nativa) { window.FocoPanel.entregar(blob, 'foco-mi-salud-' + todayKey() + '.csv'); return; }
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = 'foco-mi-salud-' + todayKey() + '.csv';

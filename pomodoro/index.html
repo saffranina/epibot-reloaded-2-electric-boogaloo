@@ -17,6 +17,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="salud.css">
+  <link rel="stylesheet" href="actividad/actividad.css">
 </head>
 <body data-mode="focus">
   <main id="homePage" class="app home-page">
@@ -113,6 +114,41 @@
           <button type="button" id="healthNext" aria-label="Día siguiente">›</button>
           <button type="button" id="healthToday">Hoy</button>
         </div>
+
+        <section class="chart-card caminar" id="caminarCard" aria-labelledby="caminarTitulo">
+          <h3 id="caminarTitulo">¿Puedo caminar más con menos dolor?</h3>
+          <p id="caminarHoy" class="caminar-hoy"></p>
+          <div id="caminarPendientes"></div>
+          <table class="caminar-tabla">
+            <caption>Últimos 7 días</caption>
+            <thead><tr><th scope="col">Día</th><th scope="col">Pasos</th><th scope="col">Dolor (0–10)</th></tr></thead>
+            <tbody id="caminarDias"></tbody>
+          </table>
+          <p id="caminarEstado" class="health-caption" role="status"></p>
+          <div class="caminar-acciones">
+            <button type="button" id="caminataNueva">+ Caminata</button>
+            <button type="button" data-health-kind="movilidad">+ Dolor</button>
+            <button type="button" id="caminarActualizar" hidden>Actualizar pasos</button>
+            <button type="button" id="caminarIntegraciones">Apple Salud y archivos</button>
+          </div>
+          <details id="compararCaja">
+            <summary>Lo que ahora puedo hacer</summary>
+            <label>Comparar períodos de <select id="compararDuracion"><option value="7">7 días</option><option value="14">14 días</option><option value="28">28 días</option></select></label>
+            <div class="t-table"><table class="t-kv comparar-tabla"><thead id="compararTitulos"></thead><tbody id="compararFilas"></tbody></table></div>
+            <p id="compararNota" class="health-caption"></p>
+          </details>
+          <details id="caminatasCaja">
+            <summary>Mis caminatas</summary>
+            <ul id="caminatasLista" class="caminatas-lista"></ul>
+          </details>
+          <details id="dosisCaja">
+            <summary>Días desde la dosis</summary>
+            <label id="dosisMedRow">Medicamento <select id="dosisMed"></select></label>
+            <p id="dosisResumen" class="health-caption"></p>
+            <div class="t-table dosis-tabla"><table><thead><tr><th>Fecha</th><th>Días desde la dosis</th><th>Dosis</th><th>Hambre</th><th>Food noise</th><th>Urgencia</th><th>Bristol</th><th>Cólicos</th><th>Sueño</th><th>Menstruación</th></tr></thead><tbody id="dosisFilas"></tbody></table></div>
+            <p class="health-caption">Solo muestra lo que registraste; «—» es sin registrar. No indica causas ni sirve para cambiar la dosis.</p>
+          </details>
+        </section>
 
         <details class="chart-card" id="goalCard">
           <summary>Metas personales</summary>
@@ -322,6 +358,93 @@
     </form>
   </dialog>
 
+  <dialog id="caminataDialog" aria-labelledby="caminataTitulo">
+    <form id="caminataForm" class="health-form" novalidate>
+      <header class="sheet-top"><h2 id="caminataTitulo">Registrar caminata</h2>
+        <button type="button" id="caminataCancelar" class="icon-btn" aria-label="Cancelar">✕</button>
+      </header>
+      <label>Duración (min)<input id="caminataMinutos" inputmode="decimal" maxlength="6" autocomplete="off"></label>
+      <div class="caminata-dos">
+        <label>Fecha<input type="date" id="caminataFecha"></label>
+        <label>Hora (opcional)<input type="time" id="caminataHora"></label>
+      </div>
+      <label>Distancia en metros (opcional)<input id="caminataMetros" inputmode="decimal" maxlength="8" autocomplete="off"></label>
+      <div class="caminata-dos">
+        <label>Terreno<select id="caminataTerreno"><option value="">Sin anotar</option><option>Plano</option><option>Con subidas</option><option>Escaleras</option><option>Irregular</option><option>Cinta</option></select></label>
+        <label>Descansos<input id="caminataDescansos" inputmode="numeric" maxlength="3" placeholder="Sin anotar" autocomplete="off"></label>
+      </div>
+      <label>¿Por qué paraste?<select id="caminataMotivo"><option value="">Sin anotar</option><option>Terminé lo que quería</option><option>Dolor</option><option>Cansancio</option><option>Falta de aire</option><option>Tiempo</option><option>Otro</option></select></label>
+      <div id="caminataDolor"></div>
+      <label>Nota (opcional)<textarea id="caminataNota" rows="2" maxlength="1000"></textarea></label>
+      <p id="caminataError" class="health-feedback" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="link-btn danger" id="caminataEliminar" hidden>Eliminar</button>
+        <button class="ctrl primary small" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="integracionesDialog" class="stats-dialog" aria-labelledby="integracionesTitulo">
+    <div class="sheet integraciones">
+      <header class="sheet-top">
+        <h2 id="integracionesTitulo">Integraciones</h2>
+        <form method="dialog"><button class="icon-btn" aria-label="Cerrar">✕</button></form>
+      </header>
+      <section class="chart-card">
+        <h3>Apple Salud</h3>
+        <p class="health-caption">Foco puede leer tus pasos para mostrarlos junto al dolor que anotas. Solo lee pasos, nunca escribe en Salud, y los datos se quedan en este dispositivo. Foco funciona igual si no lo conectas.</p>
+        <p id="saludEstado" class="integracion-estado" role="status"></p>
+        <div class="caminar-acciones">
+          <button type="button" id="saludConectar">Conectar</button>
+          <button type="button" id="saludActualizar">Actualizar</button>
+        </div>
+        <button type="button" id="importadosEliminar" class="link-btn danger">Eliminar datos importados</button>
+      </section>
+      <section class="chart-card">
+        <h3>Importar el archivo de Salud</h3>
+        <p class="health-caption">En el iPhone: app Salud → tu foto → Exportar todos los datos de salud. Elige aquí el ZIP. Se lee en este dispositivo y no se envía a ningún lado.</p>
+        <form id="importarForm" class="health-form">
+          <label>Archivo ZIP<input type="file" id="importarArchivo" accept=".zip,application/zip"></label>
+          <fieldset id="importarOpciones" class="importar-opciones">
+            <legend>Qué importar</legend>
+            <label class="check"><input type="checkbox" name="cat" value="pasos" checked> Pasos</label>
+            <label class="check"><input type="checkbox" name="cat" value="distancia" checked> Distancia a pie</label>
+            <label class="check"><input type="checkbox" name="cat" value="sueno"> Sueño</label>
+            <label class="check"><input type="checkbox" name="cat" value="menstruacion"> Menstruación</label>
+            <div class="caminata-dos">
+              <label>Desde<input type="date" id="importarDesde"></label>
+              <label>Hasta<input type="date" id="importarHasta"></label>
+            </div>
+          </fieldset>
+          <button type="submit" id="importarAnalizar" class="ctrl primary small">Revisar archivo</button>
+        </form>
+        <div id="importarProgreso" hidden>
+          <label><span id="importarPaso">Leyendo…</span><progress id="importarBarra" max="100" value="0"></progress></label>
+          <button type="button" id="importarCancelar" class="link-btn danger">Cancelar</button>
+        </div>
+        <div id="importarResumen" hidden>
+          <ul id="importarLista"></ul>
+          <div class="dialog-actions">
+            <button type="button" id="importarDescartar" class="link-btn danger">No importar</button>
+            <button type="button" id="importarConfirmar" class="ctrl primary small">Importar</button>
+          </div>
+        </div>
+        <p id="importarEstado" class="health-feedback" role="status"></p>
+        <ul id="lotesLista" class="caminatas-lista"></ul>
+      </section>
+      <section class="chart-card">
+        <h3>Respaldo de tus registros</h3>
+        <p class="health-caption">Sirve para pasar Mi salud y tus caminatas a otro dispositivo o a la app del iPhone. Restaurar solo agrega lo que falta: nunca cambia lo que ya tienes. El archivo contiene datos de salud, guárdalo en un lugar privado.</p>
+        <div class="caminar-acciones">
+          <button type="button" id="respaldoCrear">Guardar respaldo</button>
+          <button type="button" id="respaldoElegir">Restaurar respaldo</button>
+        </div>
+        <input type="file" id="respaldoArchivo" accept=".json,application/json" hidden>
+        <p id="respaldoEstado" class="health-feedback" role="status"></p>
+      </section>
+    </div>
+  </dialog>
+
   <dialog id="ingredientDialog" aria-labelledby="ingredientTitle">
     <form id="ingredientForm" class="health-form">
       <header class="sheet-top"><h2 id="ingredientTitle">Agregar ingrediente</h2>
@@ -479,6 +602,7 @@
       <label class="check"><input type="checkbox" name="sound"> Sonido al empezar y terminar <button type="button" id="testSound" class="link-btn small-link">Probar</button></label>
       <label class="check sub"><input type="checkbox" name="loud"> <span>Sonar aunque el iPhone esté en silencio<br><small>Pausa la música mientras suena</small></span></label>
       <label class="check"><input type="checkbox" name="keepAwake"> Mantener pantalla encendida</label>
+      <button type="button" id="integracionesBtn" class="link-btn">Integraciones · Apple Salud ›</button>
       <div class="notify-row">
         <button type="button" id="notifyBtn" class="link-btn">Activar notificaciones</button>
         <button type="button" id="testPushBtn" class="link-btn small-link" hidden>Probar notificación</button>
@@ -497,6 +621,16 @@
   <script src="vendor/jspdf.umd.min.js"></script>
   <script src="pdf.js"></script>
   <script src="tratamiento.js"></script>
+  <!-- actividad/panel.js también escucha "salud:refresh": va antes que salud.js -->
+  <script src="actividad/calculos.js"></script>
+  <script src="actividad/dosis.js"></script>
+  <script src="actividad/registros.js"></script>
+  <script src="actividad/respaldo.js"></script>
+  <script src="actividad/proveedor.js"></script>
+  <script src="actividad/zip.js"></script>
+  <script src="actividad/xml-salud.js"></script>
+  <script src="actividad/almacen-importado.js"></script>
+  <script src="actividad/panel.js"></script>
   <script src="salud.js"></script>
 </body>
 </html>

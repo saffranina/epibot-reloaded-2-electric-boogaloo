@@ -45,6 +45,12 @@ y exportar tus registros a CSV. Se guardan en el navegador de este dispositivo.
 
 En el diario, la tarjeta **Mi día** guarda un texto libre por fecha sobre cómo estuvo el día. Se escribe con **Escribir** y se corrige con **Editar**. Esos textos aparecen en el resumen para el control, en la sección "Mi día".
 
+### Pasos, dolor y caminatas
+
+La tarjeta **¿Puedo caminar más con menos dolor?** del diario muestra los últimos 7 días con pasos, dolor por zona, origen y hora de actualización. Los días sin datos no cuentan como cero y hoy es siempre parcial. Desde ahí puedes anotar una caminata, comparar períodos y ver los días desde la última dosis registrada.
+
+En **Foco → Ajustes → Integraciones** puedes importar el ZIP que exporta la app Salud (se lee en el dispositivo y cada importación se puede deshacer) y guardar o restaurar un respaldo en JSON. Apple Salud directo solo funciona en la app para iPhone: ver [docs/ios](../docs/ios/estado.md).
+
 ### Metas, metabolismo y evolución
 
 Desde el diario podés definir metas personales por indicador y fecha. La calculadora de metabolismo basal utiliza el último peso disponible para la fecha elegida y permite ajustar el peso para el cálculo. Usa las ecuaciones de Schofield para personas de 18 años en adelante de la [tabla 5.2 de FAO/OMS/UNU](https://www.fao.org/4/Y5686e/y5686e07.htm).
