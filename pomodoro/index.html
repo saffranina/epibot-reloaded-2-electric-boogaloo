@@ -265,6 +265,8 @@
         <p class="health-caption">Tus registros se guardan en este dispositivo.</p>
         <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial completo (.csv)</button>
         <button type="button" class="link-btn" id="clinicalPrint">Exportar historial en PDF</button>
+        <button type="button" class="link-btn" id="exportarTodo">Exportar todos mis datos (.json)</button>
+        <p id="exportarEstado" class="health-caption" role="status"></p>
       </footer>
       <p id="healthStatus" class="health-feedback" role="status"></p>
     </div>
@@ -498,5 +500,9 @@
   <script src="pdf.js"></script>
   <script src="tratamiento.js"></script>
   <script src="salud.js"></script>
+  <script src="actividad/calculos.js"></script>
+  <script src="actividad/registros.js"></script>
+  <script src="actividad/respaldo.js"></script>
+  <script src="exportar.js"></script>
 </body>
 </html>
