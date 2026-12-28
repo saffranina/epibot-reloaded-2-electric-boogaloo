@@ -39,6 +39,10 @@ Con el último peso y la última altura registrados hasta la fecha elegida, Foco
 calcula el IMC. Desde **Historial completo** podés consultar, editar y eliminar
 tus registros. Se guardan en el navegador de este dispositivo.
 
+### Contar cómo estoy
+
+En **Resumen → Contar cómo estoy** puedes escribir, o dictar con el micrófono del teclado, algo como «Dormí cinco horas, me duelen las rodillas un seis y caminé veinte minutos». Foco muestra lo que entendió para que lo corrijas antes de guardar. El texto se interpreta en el dispositivo. El dictado del teclado depende de Apple y de los ajustes del iPhone.
+
 ### Mi día
 
 En el diario, la tarjeta **Mi día** guarda un texto libre por fecha sobre cómo estuvo el día. Se escribe con **Escribir** y se corrige con **Editar**. Esos textos aparecen en el resumen para el control, en la sección "Mi día".

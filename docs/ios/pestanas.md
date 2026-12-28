@@ -16,4 +16,8 @@ Aprobado por Deb el 28/12/2026. Reemplaza el reparto de `propuesta/` (Hoy, Tende
 - Hay una sola lista de registros. `salud.js` la mueve entre Diario y Peso → Medicación.
 - Colores en `:root` de `style.css`, claro y oscuro según el teléfono. El color de las pausas solo cambia dentro de Foco.
 - Alternativas descartadas: las 4 pestañas de la propuesta (escondían el peso) y separar cada tema en un archivo HTML (perdería el temporizador al cambiar de pantalla).
-- Para después: «Contar cómo estoy», cobertura de días y aviso de sesgo, todo en `propuesta/`.
+- «Contar cómo estoy» (Resumen): `relato.js` entiende el texto con reglas propias, en el teléfono; `contar.js` muestra los datos para revisar y guarda todo junto o nada.
+  - Entiende sueño, dolor por zona, caminata, agua, hambre y Bristol, solo de hoy. Lo dudoso queda para completar y las dosis no se guardan.
+  - La voz es la del teclado del iPhone. El micrófono propio (entrega 4 de `propuesta/`) no está hecho.
+  - Frases de prueba en `pruebas/relato.test.js`. Si una frase real falla, agregarla ahí.
+- Para después: micrófono propio, cobertura de días y aviso de sesgo, en `propuesta/`.

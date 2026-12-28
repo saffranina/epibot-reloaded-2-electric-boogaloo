@@ -97,7 +97,8 @@
           <img id="saludoImg" src="img/duo-cafe.webp" alt="">
         </div>
         <a id="resumenPendiente" class="resumen-pendiente" href="#caminar" hidden></a>
-        <button type="button" id="registrarBtn" class="ctrl primary ancho" aria-haspopup="dialog">+ Registrar</button>
+        <button type="button" id="relatoBtn" class="ctrl primary ancho" aria-haspopup="dialog">Contar cómo estoy</button>
+        <button type="button" id="registrarBtn" class="ctrl suave ancho" aria-haspopup="dialog">+ Registrar</button>
         <a class="resumen-caminar" href="#caminar" aria-label="Ver Caminar">
           <h2>Caminar</h2>
           <div class="resumen-cifras">
@@ -338,6 +339,30 @@
     <a href="#peso"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10a5.5 5.5 0 0 1 8 0l-2.2 2h-3.6z"/></svg>Peso</a>
     <a href="#foco"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/></svg>Foco</a>
   </nav>
+
+  <dialog id="relatoDialog" class="hoja" aria-labelledby="relatoTitulo">
+    <form id="relatoForm" class="health-form" novalidate>
+      <header class="sheet-top"><h2 id="relatoTitulo">Contar cómo estoy</h2>
+        <button type="button" id="relatoCerrar" class="icon-btn" aria-label="Cerrar">✕</button>
+      </header>
+      <div id="relatoEscribir" class="relato-paso">
+        <p class="health-caption">Escribe con tus palabras, o toca el micrófono del teclado y habla. Después revisas todo antes de guardar.</p>
+        <textarea id="relatoTexto" rows="6" maxlength="2000" aria-label="Cómo estás hoy" placeholder="Dormí cinco horas, me duelen las rodillas un seis y caminé veinte minutos."></textarea>
+      </div>
+      <div id="relatoRevisar" class="relato-paso" hidden>
+        <blockquote id="relatoDicho"></blockquote>
+        <h3>Lo que entendí</h3>
+        <ul id="relatoDatos" class="relato-datos"></ul>
+        <p id="relatoNada" class="health-caption">No encontré datos para anotar. Puedes guardar el relato en «Mi día» o volver y contarlo de otra forma.</p>
+        <p class="health-caption">Corrige o quita lo que haga falta. Lo que no dijiste queda sin registrar.</p>
+        <div id="relatoAvisos"></div>
+        <label class="relato-diario"><span>Guardar también el relato en «Mi día»</span><input type="checkbox" id="relatoDiario" checked></label>
+      </div>
+      <p id="relatoError" class="health-feedback" role="alert"></p>
+      <button type="submit" id="relatoSeguir" class="ctrl primary ancho">Revisar</button>
+      <button type="button" id="relatoVolver" class="ctrl suave ancho" hidden>Volver a contar</button>
+    </form>
+  </dialog>
 
   <dialog id="registrarDialog" class="hoja" aria-labelledby="registrarTitulo">
     <header class="sheet-top"><h2 id="registrarTitulo">Registrar</h2>
@@ -699,6 +724,8 @@
   <script src="actividad/xml-salud.js"></script>
   <script src="actividad/almacen-importado.js"></script>
   <script src="actividad/resumen.js"></script>
+  <script src="actividad/relato.js"></script>
+  <script src="actividad/contar.js"></script>
   <script src="actividad/panel.js"></script>
   <script src="salud.js"></script>
 </body>

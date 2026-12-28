@@ -487,6 +487,33 @@ dialog::backdrop { background: rgba(8, 10, 22, .7); }
 .resumen-lista a + a { border-top: 1px solid var(--linea); }
 .resumen-lista b { color: var(--muted); font-weight: 500; text-align: right; }
 
+.ctrl.suave { background: var(--surface); color: var(--marca); }
+dialog .ctrl.suave { background: var(--bg); }
+
+/* ---------- Contar cómo estoy ---------- */
+.relato-paso { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.relato-paso[hidden] { display: none; }
+.relato-paso p, .relato-paso h3 { margin: 0; }
+#relatoForm .ctrl { margin: 0; }
+#relatoTexto { font-size: 17px; line-height: 1.4; }
+#relatoDicho { margin: 0; padding: 12px 14px; max-height: 7.5em; overflow-y: auto; border-radius: 14px; background: var(--bg); white-space: pre-line; overflow-wrap: anywhere; }
+.relato-datos { list-style: none; margin: 0; padding: 0 0 0 14px; border-radius: 14px; background: var(--bg); }
+.relato-datos:empty { display: none; }
+.relato-datos li { display: grid; grid-template-columns: minmax(0, 1fr) 66px 46px 44px; align-items: center; gap: 6px; padding: 7px 0; }
+.relato-datos li + li { border-top: 1px solid var(--linea); }
+.relato-datos small { display: block; color: var(--muted); font-size: 12.5px; }
+.relato-datos small.falta { color: var(--marca); font-weight: 600; }
+.relato-datos input { padding: 8px; background: var(--surface); }
+.relato-datos input.numero { text-align: right; }
+.relato-datos input.falta { border-color: var(--marca); }
+.relato-datos .unidad { color: var(--muted); font-size: 14px; }
+.relato-datos button { min-height: 44px; border: 0; background: none; color: var(--muted); font-size: 17px; }
+#relatoAvisos { display: grid; gap: 8px; }
+#relatoAvisos:empty { display: none; }
+#relatoAvisos p { padding: 10px 12px; border-radius: 12px; background: var(--tinte); font-size: 14.5px; }
+#relatoForm .relato-diario { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+#relatoDiario { flex: none; width: 24px; height: 24px; padding: 0; accent-color: var(--accent); }
+
 /* ---------- Avisos y hojas que suben desde abajo ---------- */
 .aviso {
   position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); margin: 0;
