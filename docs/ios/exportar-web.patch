@@ -1,0 +1,477 @@
+From c0a6815ae389a750267822a7b9d2da393efee55e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 28 Dec 2026 15:35:52 +0000
+Subject: [PATCH] Mi salud: exportar todos los datos en JSON
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01XL7LhGoXPGvoM34w5QV82H
+---
+ pomodoro/actividad/calculos.js  |  88 +++++++++++++++++
+ pomodoro/actividad/registros.js | 165 ++++++++++++++++++++++++++++++++
+ pomodoro/actividad/respaldo.js  |  83 ++++++++++++++++
+ pomodoro/exportar.js            |  49 ++++++++++
+ pomodoro/index.html             |   6 ++
+ pomodoro/sw.js                  |   6 +-
+ 6 files changed, 396 insertions(+), 1 deletion(-)
+ create mode 100644 pomodoro/actividad/calculos.js
+ create mode 100644 pomodoro/actividad/registros.js
+ create mode 100644 pomodoro/actividad/respaldo.js
+ create mode 100644 pomodoro/exportar.js
+
+diff --git a/pomodoro/actividad/calculos.js b/pomodoro/actividad/calculos.js
+new file mode 100644
+index 0000000..46993c4
+--- /dev/null
++++ b/pomodoro/actividad/calculos.js
+@@ -0,0 +1,88 @@
++/* Cálculos de «Lo que ahora puedo hacer». Funciones puras: no leen ni guardan nada.
++   Un día es { fecha: 'YYYY-MM-DD', pasos: número|null, parcial: booleano }.
++   null significa «sin dato» y nunca se convierte en cero. */
++(function (root, crear) {
++  const api = crear();
++  if (typeof module !== 'undefined' && module.exports) module.exports = api;
++  else root.FocoCalculos = api;
++})(typeof self !== 'undefined' ? self : this, () => {
++  'use strict';
++
++  // Las fechas se cuentan en UTC para que el cambio de horario no corra un día.
++  const aUTC = (fecha) => Date.parse(fecha + 'T00:00:00Z');
++  const sumarDias = (fecha, n) => new Date(aUTC(fecha) + n * 86400000).toISOString().slice(0, 10);
++  const diferenciaDias = (desde, hasta) => Math.round((aUTC(hasta) - aUTC(desde)) / 86400000);
++  const fechasEntre = (desde, hasta) =>
++    Array.from({ length: Math.max(0, diferenciaDias(desde, hasta) + 1) }, (_, i) => sumarDias(desde, i));
++
++  const media = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
++  function mediana(xs) {
++    if (!xs.length) return null;
++    const o = [...xs].sort((a, b) => a - b), m = o.length >> 1;
++    return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2;
++  }
++
++  const conDato = (d) => d.pasos !== null && d.pasos !== undefined;
++  const valoresCompletos = (dias) => dias.filter((d) => conDato(d) && !d.parcial).map((d) => d.pasos);
++
++  function resumirPasos(dias) {
++    const xs = valoresCompletos(dias);
++    const sinMaximo = [...xs].sort((a, b) => a - b).slice(0, -1);
++    return {
++      media: media(xs), mediana: mediana(xs), mediaSinMaximo: media(sinMaximo),
++      observados: xs.length, diasPeriodo: dias.length,
++      parciales: dias.filter((d) => conDato(d) && d.parcial).length,
++      faltantes: dias.filter((d) => !conDato(d)).length,
++    };
++  }
++
++  // `dias` es una lista de días seguidos. Hace falta una ventana completa en el
++  // calendario; dentro de ella promedia solo los días observados.
++  function promedioMovil(dias, ventana = 7) {
++    return dias.map((d, i) => {
++      const xs = i + 1 < ventana ? [] : valoresCompletos(dias.slice(i + 1 - ventana, i + 1));
++      return { fecha: d.fecha, media: media(xs), observados: xs.length };
++    });
++  }
++
++  // Dos períodos seguidos de igual duración que terminan ayer: hoy siempre es parcial.
++  function periodos(hoy, duracion) {
++    return {
++      anterior: { desde: sumarDias(hoy, -2 * duracion), hasta: sumarDias(hoy, -duracion - 1) },
++      actual: { desde: sumarDias(hoy, -duracion), hasta: sumarDias(hoy, -1) },
++    };
++  }
++
++  function comparar(anterior, actual) {
++    if (anterior.length !== actual.length) throw new Error('Los períodos deben tener la misma duración');
++    const a = resumirPasos(anterior), b = resumirPasos(actual);
++    return { anterior: a, actual: b, diferenciaMedia: a.media === null || b.media === null ? null : b.media - a.media };
++  }
++
++  // eventos: { fecha, zona, valor }. Para cada día y zona queda el valor más alto.
++  function dolorPorDia(eventos) {
++    const dias = new Map();
++    for (const { fecha, zona, valor } of eventos) {
++      const nombre = String(zona || '').trim(), clave = nombre.toLocaleLowerCase('es');
++      if (!dias.has(fecha)) dias.set(fecha, new Map());
++      const zonas = dias.get(fecha), previo = zonas.get(clave);
++      if (previo) previo.valor = Math.max(previo.valor, valor);
++      else zonas.set(clave, { zona: nombre, valor });
++    }
++    return new Map([...dias].map(([fecha, zonas]) => {
++      const lista = [...zonas.values()].sort((a, b) => b.valor - a.valor);
++      // «Sin dolor» (0 sin zona) no convive con un dolor anotado el mismo día.
++      return [fecha, lista[0].valor > 0 ? lista.filter((z) => z.zona || z.valor > 0) : lista];
++    }));
++  }
++
++  function resumirDolor(porDia, fechas) {
++    const xs = fechas.filter((f) => porDia.has(f)).map((f) => Math.max(...porDia.get(f).map((z) => z.valor)));
++    return { media: media(xs), observados: xs.length, diasPeriodo: fechas.length };
++  }
++
++  // El diario guarda las escalas como «Dolor (0–10)». También se acepta el nombre sin la escala.
++  const medida = (entrada, nombre) => entrada.measures?.[nombre + ' (0–10)'] ?? entrada.measures?.[nombre];
++
++  return { medida, sumarDias, diferenciaDias, fechasEntre, resumirPasos, promedioMovil, periodos, comparar, dolorPorDia, resumirDolor };
++});
+diff --git a/pomodoro/actividad/registros.js b/pomodoro/actividad/registros.js
+new file mode 100644
+index 0000000..c1d1b45
+--- /dev/null
++++ b/pomodoro/actividad/registros.js
+@@ -0,0 +1,165 @@
++/* Guarda los pasos leídos de Apple Salud y las caminatas anotadas a mano.
++   Usa claves propias (foco.actividad.v1. y foco.movimiento.v1.): los registros de Mi salud
++   (foco.salud.v1. y v2.) nunca se tocan desde acá, y las versiones anteriores de Foco,
++   que no conocen estas claves, siguen funcionando. */
++(function (root, crear) {
++  const enNode = typeof module !== 'undefined' && module.exports;
++  const api = crear(enNode ? require('./calculos.js') : root.FocoCalculos);
++  if (enNode) module.exports = api;
++  else root.FocoRegistros = api;
++})(typeof self !== 'undefined' ? self : this, (calculos) => {
++  'use strict';
++
++  const PASOS = 'foco.actividad.v1.pasos.';
++  const CAMINATA = 'foco.movimiento.v1.caminata.';
++  const ORIGENES = ['apple-salud', 'simulado'];
++  const MOMENTOS = ['durante', 'despues', 'diaSiguiente'];
++
++  const esFecha = (f) => {
++    if (typeof f !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(f)) return false;
++    const t = Date.parse(f + 'T00:00:00Z');
++    return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === f;
++  };
++  const claves = (almacen, prefijo) => {
++    const r = [];
++    for (let i = 0; i < almacen.length; i++) {
++      const k = almacen.key(i);
++      if (k?.startsWith(prefijo)) r.push(k);
++    }
++    return r;
++  };
++
++  // Escribe todo o nada: si algo falla (por ejemplo, falta espacio), deja lo que había.
++  function escribirTodo(almacen, pares) {
++    const previos = [];
++    try {
++      for (const [k, v] of pares) {
++        previos.push([k, almacen.getItem(k)]);
++        almacen.setItem(k, v);
++      }
++    } catch (error) {
++      for (const [k, v] of previos.reverse()) {
++        if (v === null) almacen.removeItem(k);
++        else almacen.setItem(k, v);
++      }
++      throw error;
++    }
++  }
++
++  /* ---------- Pasos de Apple Salud ---------- */
++
++  function guardarLectura(almacen, lectura) {
++    if (!ORIGENES.includes(lectura?.origen) || !Array.isArray(lectura.dias) || !Number.isFinite(Date.parse(lectura.leido))) throw new Error('Lectura no válida');
++    for (const d of lectura.dias) {
++      if (!esFecha(d?.fecha) || !(d.pasos === null || (Number.isInteger(d.pasos) && d.pasos >= 0))) throw new Error('Lectura no válida');
++    }
++    // Un día sin muestras no se guarda: ni como cero ni borrando una lectura anterior.
++    const conDatos = lectura.dias.filter((d) => d.pasos !== null);
++    escribirTodo(almacen, conDatos.map((d) => [PASOS + lectura.origen + '.' + d.fecha, JSON.stringify({
++      fecha: d.fecha, pasos: d.pasos, parcial: !!d.parcial, origen: lectura.origen, zona: lectura.zona || '', actualizado: lectura.leido,
++    })]));
++    return { conDatos: conDatos.length, sinDatos: lectura.dias.length - conDatos.length };
++  }
++
++  function leerJSON(almacen, clave) {
++    try { return JSON.parse(almacen.getItem(clave)); } catch { return null; }
++  }
++
++  const leerPasos = (almacen) => claves(almacen, PASOS).map((k) => leerJSON(almacen, k))
++    .filter((d) => d && esFecha(d.fecha) && Number.isInteger(d.pasos)).sort((a, b) => a.fecha.localeCompare(b.fecha));
++
++  function eliminarPasosImportados(almacen) {
++    const lista = claves(almacen, PASOS);
++    lista.forEach((k) => almacen.removeItem(k));
++    return lista.length;
++  }
++
++  // Un solo número por día. Si hay varias fuentes, se elige una y las demás se muestran aparte.
++  function combinarPasos(fechas, hoy, { apple = [], archivo = [], manual = [] }) {
++    const fuentes = [['apple-salud', apple], ['archivo', archivo], ['manual', manual]]
++      .map(([origen, lista]) => [origen, new Map(lista.map((d) => [d.fecha, d]))]);
++    return fechas.map((fecha) => {
++      const hay = fuentes.filter(([, m]) => m.has(fecha)).map(([origen, m]) => {
++        const d = m.get(fecha);
++        return { origen: d.origen || origen, pasos: d.pasos, parcial: !!d.parcial, actualizado: d.actualizado || null };
++      });
++      const [elegida, ...otros] = hay;
++      return { fecha, pasos: elegida ? elegida.pasos : null, origen: elegida?.origen ?? null,
++        parcial: fecha === hoy || !!elegida?.parcial, actualizado: elegida?.actualizado ?? null, otros };
++    });
++  }
++
++  /* ---------- Caminatas ---------- */
++
++  // En cada momento: null = sin registrar · [] = sin dolor · [{ zona, valor }] = dolor por zona.
++  function validarCaminata(c) {
++    const falla = (texto) => { throw new Error(texto); };
++    const opcional = (v, ok) => v === null || (Number.isFinite(v) && ok(v));
++    if (!esFecha(c?.fecha)) falla('Elige una fecha.');
++    if (!(Number.isFinite(c.minutos) && c.minutos > 0 && c.minutos <= 1440)) falla('Anota cuántos minutos caminaste.');
++    if (!opcional(c.metros, (v) => v > 0)) falla('La distancia debe ser mayor que cero, o quedar vacía.');
++    if (!opcional(c.descansos, (v) => Number.isInteger(v) && v >= 0)) falla('Los descansos van en números enteros, o vacío.');
++    for (const m of MOMENTOS) {
++      const lista = c.dolor?.[m];
++      if (lista === null) continue;
++      if (!Array.isArray(lista)) falla('Falta el dolor de la caminata.');
++      const vistas = new Set();
++      for (const z of lista) {
++        const zona = typeof z?.zona === 'string' ? z.zona.trim().toLocaleLowerCase('es') : '';
++        if (!zona) falla('Escribe la zona del dolor.');
++        if (vistas.has(zona)) falla('Hay una zona repetida.');
++        if (!(Number.isInteger(z.valor) && z.valor >= 0 && z.valor <= 10)) falla('El dolor va de 0 a 10.');
++        vistas.add(zona);
++      }
++    }
++  }
++
++  function guardarCaminata(almacen, c, id = crypto.randomUUID()) {
++    validarCaminata(c);
++    const texto = (v) => String(v || '').trim();
++    const previa = leerJSON(almacen, CAMINATA + id);
++    almacen.setItem(CAMINATA + id, JSON.stringify({
++      fecha: c.fecha, hora: texto(c.hora), minutos: c.minutos, metros: c.metros, terreno: texto(c.terreno),
++      descansos: c.descansos, motivo: texto(c.motivo), nota: texto(c.nota),
++      dolor: Object.fromEntries(MOMENTOS.map((m) => [m, c.dolor[m]?.map((z) => ({ zona: z.zona.trim(), valor: z.valor })) ?? null])),
++      creado: previa?.creado ?? Date.now(),
++    }));
++    return id;
++  }
++
++  const leerCaminatas = (almacen) => claves(almacen, CAMINATA).map((k) => {
++    const c = leerJSON(almacen, k);
++    try { validarCaminata(c); } catch { return null; }
++    return { ...c, id: k.slice(CAMINATA.length) };
++  }).filter(Boolean).sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.hora || '').localeCompare(a.hora || '') || b.creado - a.creado);
++
++  const borrarCaminata = (almacen, id) => almacen.removeItem(CAMINATA + id);
++
++  // Reúne el dolor anotado en el diario («Movilidad y dolor») y en las caminatas.
++  function eventosDolor(entradas, caminatas) {
++    const eventos = [];
++    for (const e of entradas) {
++      const v = e.kind === 'movilidad' ? calculos.medida(e, 'Dolor') : undefined;
++      if (v === undefined || v === '' || !Number.isFinite(Number(v))) continue;
++      eventos.push({ fecha: e.date, zona: e.measures['Zona del dolor'] || '', valor: Number(v) });
++    }
++    for (const c of caminatas) {
++      for (const m of MOMENTOS) {
++        const lista = c.dolor[m];
++        if (!lista) continue;
++        const fecha = m === 'diaSiguiente' ? calculos.sumarDias(c.fecha, 1) : c.fecha;
++        for (const z of lista.length ? lista : [{ zona: '', valor: 0 }]) eventos.push({ fecha, zona: z.zona, valor: z.valor });
++      }
++    }
++    return eventos;
++  }
++
++  // Caminatas de la última semana cuyo «día siguiente» ya llegó y sigue sin registrar.
++  const pendientesDiaSiguiente = (caminatas, hoy) => caminatas.filter((c) => {
++    const pasaron = calculos.diferenciaDias(c.fecha, hoy);
++    return c.dolor.diaSiguiente === null && pasaron >= 1 && pasaron <= 7;
++  });
++
++  return { esFecha, escribirTodo, guardarLectura, leerPasos, eliminarPasosImportados, combinarPasos,
++    validarCaminata, guardarCaminata, leerCaminatas, borrarCaminata, eventosDolor, pendientesDiaSiguiente };
++});
+diff --git a/pomodoro/actividad/respaldo.js b/pomodoro/actividad/respaldo.js
+new file mode 100644
+index 0000000..99137a0
+--- /dev/null
++++ b/pomodoro/actividad/respaldo.js
+@@ -0,0 +1,83 @@
++/* Respaldo en JSON con versión. Lleva los registros de Mi salud y las caminatas de un
++   dispositivo a otro (por ejemplo, de la app web a la app del iPhone).
++   Restaurar solo agrega lo que falta: nunca cambia un registro que ya existe. */
++(function (root, crear) {
++  const enNode = typeof module !== 'undefined' && module.exports;
++  const api = crear(enNode ? require('./registros.js') : root.FocoRegistros);
++  if (enNode) module.exports = api;
++  else root.FocoRespaldo = api;
++})(typeof self !== 'undefined' ? self : this, (registros) => {
++  'use strict';
++
++  const FORMATO = 'foco-salud', VERSION = 1;
++  const SALUD = /^foco\.salud\.v[12]\.[\w.-]{1,100}$/;
++  const CAMINATA = /^foco\.movimiento\.v1\.caminata\.[\w-]{1,100}$/;
++  // Los mismos tipos que conoce salud.js (una prueba avisa si dejan de coincidir).
++  const TIPOS = ['comida', 'agua', 'cafe', 'pasos', 'sueno', 'presion', 'peso', 'altura', 'wegovy', 'bienestar', 'diario', 'completo',
++    'apetito', 'digestivo', 'movilidad', 'cognicion', 'ciclo', 'laboratorio', 'evento', 'compra', 'medicacion', 'meta'];
++  const CON_VALOR = ['agua', 'cafe', 'pasos', 'sueno', 'presion', 'peso', 'altura', 'wegovy'];
++
++  const texto = (v) => v === undefined || typeof v === 'string';
++  const numero = (v) => typeof v === 'number' && Number.isFinite(v);
++  function registroValido(clave, v) {
++    if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
++    if (CAMINATA.test(clave)) {
++      try { registros.validarCaminata(v); return true; } catch { return false; }
++    }
++    return SALUD.test(clave) && TIPOS.includes(v.kind) && registros.esFecha(v.date) && numero(v.created)
++      && (v.value === undefined || v.value === null || numero(v.value)) && (!CON_VALOR.includes(v.kind) || numero(v.value))
++      && ['note', 'site', 'time', 'meal', 'drug', 'action', 'frequency'].every((k) => texto(v[k]))
++      && (v.kind !== 'presion' || numero(v.diastolic)) && (v.kind !== 'medicacion' || !!v.drug)
++      && (v.ingredients === undefined || Array.isArray(v.ingredients))
++      && (v.measures === undefined || (v.measures && typeof v.measures === 'object' && Object.values(v.measures).every((x) => typeof x === 'string')));
++  }
++
++  function crear(almacen, ahora) {
++    const lista = [];
++    let omitidos = 0;
++    for (let i = 0; i < almacen.length; i++) {
++      const clave = almacen.key(i);
++      if (!SALUD.test(clave) && !CAMINATA.test(clave)) continue;
++      let valor = null;
++      try { valor = JSON.parse(almacen.getItem(clave)); } catch { /* dañado: se cuenta abajo */ }
++      if (registroValido(clave, valor)) lista.push({ clave, valor });
++      else omitidos++;
++    }
++    lista.sort((a, b) => (a.clave < b.clave ? -1 : 1));
++    return { formato: FORMATO, version: VERSION, creado: ahora, omitidos, registros: lista };
++  }
++
++  function leer(contenido) {
++    let r;
++    try { r = JSON.parse(contenido); } catch { r = null; }
++    if (r?.formato !== FORMATO || !Number.isInteger(r.version)) throw new Error('Este archivo no es un respaldo de Foco.');
++    if (r.version > VERSION) throw new Error('El respaldo se hizo con una versión más nueva de Foco. Actualiza la app.');
++    if (!Array.isArray(r.registros) || !r.registros.every((x) => typeof x?.clave === 'string' && registroValido(x.clave, x.valor))) {
++      throw new Error('El respaldo tiene registros dañados. No se cambió nada.');
++    }
++    return r;
++  }
++
++  const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
++    ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
++
++  function planificar(almacen, respaldo) {
++    const plan = { nuevos: [], iguales: 0, distintos: 0 };
++    for (const { clave, valor } of respaldo.registros) {
++      const actual = almacen.getItem(clave);
++      if (actual === null) { plan.nuevos.push([clave, JSON.stringify(valor)]); continue; }
++      let mismo = false;
++      try { mismo = canonico(JSON.parse(actual)) === canonico(valor); } catch { /* el local está dañado: no se toca */ }
++      plan[mismo ? 'iguales' : 'distintos']++;
++    }
++    return plan;
++  }
++
++  function restaurar(almacen, plan) {
++    const faltan = plan.nuevos.filter(([clave]) => almacen.getItem(clave) === null);
++    registros.escribirTodo(almacen, faltan);
++    return faltan.length;
++  }
++
++  return { TIPOS, crear, leer, planificar, restaurar };
++});
+diff --git a/pomodoro/exportar.js b/pomodoro/exportar.js
+new file mode 100644
+index 0000000..566b5b2
+--- /dev/null
++++ b/pomodoro/exportar.js
+@@ -0,0 +1,49 @@
++/* Exporta todo lo guardado en este dispositivo a un archivo JSON, para pasarlo a la app del iPhone.
++   Solo lee: no cambia ni borra nada, y no envía nada a ningún servidor.
++   Formato: el respaldo de Foco (actividad/respaldo.js) más «foco» (pomodoros, tareas, notas, ajustes
++   y precios) y «danados» (registros de salud que no se pudieron leer, tal como estaban). */
++(() => {
++  'use strict';
++  const FOCO = ['history', 'tasks', 'currentTask', 'notes', 'settings', 'foco.precios.v1'];
++  const estado = document.querySelector('#exportarEstado');
++
++  function reunir() {
++    const respaldo = window.FocoRespaldo.crear(localStorage, new Date().toISOString());
++    const incluidas = new Set(respaldo.registros.map((r) => r.clave));
++    const foco = {}, danados = [];
++    for (let i = 0; i < localStorage.length; i++) {
++      const clave = localStorage.key(i), texto = localStorage.getItem(clave);
++      if (FOCO.includes(clave)) {
++        try { foco[clave] = JSON.parse(texto); } catch { danados.push({ clave, texto }); }
++      } else if (/^foco\.(salud|movimiento)\./.test(clave) && !incluidas.has(clave)) danados.push({ clave, texto });
++    }
++    return { ...respaldo, foco, danados };
++  }
++
++  async function entregar(archivo) {
++    if (navigator.canShare?.({ files: [archivo] })) {
++      try { await navigator.share({ files: [archivo] }); return true; } catch (error) { if (error?.name === 'AbortError') return false; }
++    }
++    const enlace = document.createElement('a');
++    enlace.href = URL.createObjectURL(archivo);
++    enlace.download = archivo.name;
++    document.body.append(enlace);
++    enlace.click();
++    enlace.remove();
++    setTimeout(() => URL.revokeObjectURL(enlace.href), 30000);
++    return true;
++  }
++
++  document.querySelector('#exportarTodo').addEventListener('click', async () => {
++    try {
++      const datos = reunir();
++      const archivo = new File([JSON.stringify(datos, null, 1)], 'foco-respaldo-' + todayKey() + '.json', { type: 'application/json' });
++      if (!await entregar(archivo)) { estado.textContent = 'Exportación cancelada.'; return; }
++      const n = datos.registros.length;
++      estado.textContent = 'Archivo listo con ' + n + (n === 1 ? ' registro' : ' registros') + ' de salud, tus tareas y tus pomodoros.'
++        + (datos.danados.length ? ' ' + datos.danados.length + ' no se pudieron leer y van aparte en el archivo.' : '');
++    } catch {
++      estado.textContent = 'No se pudo crear el archivo. Tus datos siguen aquí, sin cambios.';
++    }
++  });
++})();
+diff --git a/pomodoro/index.html b/pomodoro/index.html
+index d3939e1..f632f88 100644
+--- a/pomodoro/index.html
++++ b/pomodoro/index.html
+@@ -265,6 +265,8 @@
+         <p class="health-caption">Tus registros se guardan en este dispositivo.</p>
+         <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial completo (.csv)</button>
+         <button type="button" class="link-btn" id="clinicalPrint">Exportar historial en PDF</button>
++        <button type="button" class="link-btn" id="exportarTodo">Exportar todos mis datos (.json)</button>
++        <p id="exportarEstado" class="health-caption" role="status"></p>
+       </footer>
+       <p id="healthStatus" class="health-feedback" role="status"></p>
+     </div>
+@@ -498,5 +500,9 @@
+   <script src="pdf.js"></script>
+   <script src="tratamiento.js"></script>
+   <script src="salud.js"></script>
++  <script src="actividad/calculos.js"></script>
++  <script src="actividad/registros.js"></script>
++  <script src="actividad/respaldo.js"></script>
++  <script src="exportar.js"></script>
+ </body>
+ </html>
+diff --git a/pomodoro/sw.js b/pomodoro/sw.js
+index e7dde16..594ba20 100644
+--- a/pomodoro/sw.js
++++ b/pomodoro/sw.js
+@@ -1,5 +1,5 @@
+ // Service worker: guarda la app en caché para que funcione sin conexión.
+-const CACHE = 'foco-v23';
++const CACHE = 'foco-v24';
+ const ASSETS = [
+   './',
+   './index.html',
+@@ -10,6 +10,10 @@ const ASSETS = [
+   './vendor/jspdf.umd.min.js',
+   './salud.css',
+   './salud.js',
++  './actividad/calculos.js',
++  './actividad/registros.js',
++  './actividad/respaldo.js',
++  './exportar.js',
+   './calorias.js',
+   './manifest.webmanifest',
+   './icons/icon-192.png',
+-- 
+2.43.0
+

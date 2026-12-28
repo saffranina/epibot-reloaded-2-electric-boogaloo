@@ -40,6 +40,7 @@ Para ver la pantalla con datos inventados: `cd pomodoro && python3 -m http.serve
 - Cambiados: `pomodoro/index.html` (panel, diálogos, scripts), `pomodoro/sw.js` (versión v25 y archivos nuevos), `pomodoro/salud.js` (en la app del iPhone, el CSV sale por Compartir), `pomodoro/README.md`, `pomodoro/style.css` y `pomodoro/salud.css` (letra).
 - Letra: Helvética en toda la app y en la maqueta, por pedido de Deb. Las dos tipografías anteriores siguen en `pomodoro/fonts/`, sin usarse. En el servidor se vio con Nimbus Sans, un equivalente libre; falta verla en el iPhone.
 - Rediseño con pestañas: hecho, ver [pestanas.md](pestanas.md). «Contar cómo estoy» funciona con texto o con el dictado del teclado; falta el micrófono propio.
+- Exportar en JSON desde la web publicada: listo, **sin publicar**. Formato y qué falta importar: [exportar-web.md](exportar-web.md).
 
 ---
 
