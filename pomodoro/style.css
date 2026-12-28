@@ -1,17 +1,6 @@
-@font-face {
-  font-family: "Fredoka";
-  src: url("fonts/fredoka.woff2") format("woff2");
-  font-weight: 300 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Cherry Bomb One";
-  src: url("fonts/cherry-bomb-one.woff2") format("woff2");
-  font-display: swap;
-}
-
 /* Paleta tomada de los personajes: uniforme azul noche, botones dorados, pelo carmesí. */
 :root {
+  --letra: "Helvetica Neue", Helvetica, Arial, sans-serif; /* viene en el iPhone y la Mac */
   --bg: #121729;
   --bg-2: #1b2242;
   --surface: #222a4d;
@@ -43,13 +32,13 @@ body {
   background-attachment: fixed;
   background-color: var(--bg);
   color: var(--text);
-  font-family: "Fredoka", ui-rounded, -apple-system, system-ui, sans-serif;
-  font-weight: 450;
+  font-family: var(--letra);
+  font-weight: 400;
   -webkit-user-select: none;
   user-select: none;
 }
 
-button, input, select { font-family: inherit; }
+button, input, select, textarea { font-family: inherit; }
 button:focus:not(:focus-visible) { outline: none; }
 
 .app {
@@ -64,12 +53,11 @@ button:focus:not(:focus-visible) { outline: none; }
 /* ---------- Encabezado ---------- */
 .top { display: flex; align-items: center; justify-content: space-between; }
 .top h1 {
-  font-family: "Cherry Bomb One", "Fredoka", sans-serif;
-  font-weight: 400;
+  font-weight: 700;
   font-size: 34px;
   margin: 0;
   color: var(--gold);
-  letter-spacing: 1px;
+  letter-spacing: -.6px;
   text-shadow: 0 2px 0 #0006, 0 0 18px rgba(232, 191, 98, .35);
 }
 .top h1 small { font-size: 18px; color: var(--accent); margin-left: 4px; transition: color .4s; }
@@ -238,7 +226,7 @@ dialog {
 }
 dialog::backdrop { background: rgba(8, 10, 22, .7); }
 .settings-form { display: flex; flex-direction: column; gap: 14px; }
-.settings-form h2 { margin: 0 0 4px; font-size: 24px; font-family: "Cherry Bomb One", "Fredoka", sans-serif; font-weight: 400; color: var(--gold); }
+.settings-form h2 { margin: 0 0 4px; font-size: 24px; font-weight: 700; letter-spacing: -.4px; color: var(--gold); }
 .settings-form label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; }
 .settings-form input[type="number"], .settings-form select {
   width: 76px; background: var(--bg); color: var(--text); border: 1px solid #ffffff14; border-radius: 12px;
@@ -282,9 +270,9 @@ dialog::backdrop { background: rgba(8, 10, 22, .7); }
 }
 .sheet-top { display: flex; align-items: center; justify-content: space-between; }
 .sheet-top form { margin: 0; }
-.sheet h2 { margin: 0; font-family: "Cherry Bomb One", "Fredoka", sans-serif; font-weight: 400; font-size: 28px; color: var(--gold); }
+.sheet h2 { margin: 0; font-weight: 700; letter-spacing: -.4px; font-size: 28px; color: var(--gold); }
 .sheet h3 { margin: 0; font-size: 16px; font-weight: 600; }
-.sheet h3 small { color: var(--muted); font-weight: 450; font-size: 13px; }
+.sheet h3 small { color: var(--muted); font-weight: 400; font-size: 13px; }
 
 .streak-card {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
@@ -420,7 +408,7 @@ dialog::backdrop { background: rgba(8, 10, 22, .7); }
 .done-dialog[open] { animation: pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
 .done-dialog::backdrop { background: rgba(8, 10, 22, .78); }
 .done-dialog img { height: 170px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px #0006); }
-.done-dialog h2 { margin: 8px 0 4px; font-family: "Cherry Bomb One", "Fredoka", sans-serif; font-weight: 400; font-size: 28px; color: var(--gold); }
+.done-dialog h2 { margin: 8px 0 4px; font-weight: 700; letter-spacing: -.4px; font-size: 28px; color: var(--gold); }
 .done-dialog p { margin: 0 0 16px; color: var(--muted); font-size: 16px; }
 .done-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .settings-form .check.sub small { color: var(--muted); font-size: 13px; }

@@ -113,6 +113,5 @@ python3 -m http.server 8000
 
 ## Créditos
 
-- Tipografías [Fredoka](https://fonts.google.com/specimen/Fredoka) y
-  [Cherry Bomb One](https://fonts.google.com/specimen/Cherry+Bomb+One), bajo la licencia SIL Open Font License.
+- Letra: Helvética, la que ya trae el dispositivo.
 - Ilustraciones de los personajes: de la autora del proyecto.

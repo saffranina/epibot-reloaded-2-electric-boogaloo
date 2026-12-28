@@ -1,5 +1,5 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
-const CACHE = 'foco-v24';
+const CACHE = 'foco-v25';
 const ASSETS = [
   './',
   './index.html',
@@ -26,8 +26,6 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
-  './fonts/fredoka.woff2',
-  './fonts/cherry-bomb-one.woff2',
   './img/duo-beso.webp',
   './img/duo-cafe.webp',
   './img/duo-corazon.webp',

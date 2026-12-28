@@ -36,7 +36,7 @@ Ya funciona: las medias usan solo días con datos, dicen cuántos son y nunca re
 
 ## 3. Interfaz
 
-- Letra del sistema, títulos grandes, listas agrupadas, barra inferior y hojas que suben desde abajo.
+- Helvética (elegida por Deb; ya puesta en la app actual), títulos grandes, listas agrupadas, barra inferior y hojas que suben desde abajo.
 - Claro y oscuro, según el iPhone. Respeta el tamaño de letra elegido.
 - Los muñequitos se quedan, con los mismos dibujos y en momentos que acompañan. El rojo sale de ellos.
 - «Hoy» muestra poco: cómo estás, caminar y los registros del día. Peso, costos y laboratorio pasan a «Yo» y «Tendencias».

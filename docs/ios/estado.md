@@ -37,7 +37,9 @@ Para ver la pantalla con datos inventados: `cd pomodoro && python3 -m http.serve
 ## Archivos
 
 - Nuevos: `pomodoro/actividad/`, `ios/`, `pruebas/`, `docs/ios/`, `package.json`.
-- Cambiados: `pomodoro/index.html` (panel, diálogos, scripts), `pomodoro/sw.js` (versión v24 y archivos nuevos), `pomodoro/salud.js` (en la app del iPhone, el CSV sale por Compartir), `pomodoro/README.md`.
+- Cambiados: `pomodoro/index.html` (panel, diálogos, scripts), `pomodoro/sw.js` (versión v25 y archivos nuevos), `pomodoro/salud.js` (en la app del iPhone, el CSV sale por Compartir), `pomodoro/README.md`, `pomodoro/style.css` y `pomodoro/salud.css` (letra).
+- Letra: Helvética en toda la app y en la maqueta, por pedido de Deb. Las dos tipografías anteriores siguen en `pomodoro/fonts/`, sin usarse. En el servidor se vio con Nimbus Sans, un equivalente libre; falta verla en el iPhone.
+- Rediseño con estética de iPhone y entrada hablada: solo propuesta en `docs/ios/propuesta/`, sin programar.
 
 ---
 
