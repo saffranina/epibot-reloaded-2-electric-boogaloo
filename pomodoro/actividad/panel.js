@@ -42,6 +42,7 @@
 
   function pintarDias(caminatas, dolor) {
     const hoy = todayKey(), dias = pasosDe(C.fechasEntre(C.sumarDias(hoy, -6), hoy)).reverse();
+    window.FocoResumen.pintar({ entradas, importado, dias: [...dias].reverse(), dolorHoy: textoDolor(dolor.get(hoy)), pendiente: R.pendientesDiaSiguiente(caminatas, hoy)[0] });
     const [actual] = dias, titulo = $('#caminarHoy');
     if (actual.pasos === null) titulo.replaceChildren(crear('span', 'Hoy todavía no hay pasos registrados.', 'sin-dato'));
     else titulo.replaceChildren(crear('b', n(actual.pasos)), ' pasos hoy, hasta ahora');
@@ -121,7 +122,7 @@
     select.value = meds.includes(previo) ? previo : meds.includes('Wegovy') ? 'Wegovy' : meds[0] ?? '';
     $('#dosisMedRow').hidden = meds.length < 2;
     $('.dosis-tabla').hidden = !meds.length;
-    if (!meds.length) { $('#dosisResumen').textContent = 'Registra una aplicación en Medicación para ver esta tabla.'; return; }
+    if (!meds.length) { $('#dosisResumen').textContent = 'Registra una aplicación para ver esta tabla.'; return; }
     const filas = D.vistaDosis(entradas, { hasta: todayKey(), dias: 28, medicamento: select.value, importado }).reverse();
     const [hoy] = filas;
     $('#dosisResumen').textContent = hoy.diasDesde === null ? 'No hay aplicaciones registradas hasta hoy.'

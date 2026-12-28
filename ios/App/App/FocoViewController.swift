@@ -7,6 +7,11 @@ class FocoViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(FocoActividadPlugin())
         Self.excluirDeICloud()
+        // El mismo fondo que la pantalla, claro u oscuro, para que no destelle al abrir.
+        view.backgroundColor = .systemGroupedBackground
+        webView?.isOpaque = false
+        webView?.backgroundColor = .systemGroupedBackground
+        webView?.scrollView.backgroundColor = .systemGroupedBackground
     }
 
     /// Los registros viven en Library/WebKit. Se excluyen de la copia de iCloud: son datos de salud.

@@ -139,7 +139,7 @@
   function eventosDolor(entradas, caminatas) {
     const eventos = [];
     for (const e of entradas) {
-      const v = e.kind === 'movilidad' ? e.measures?.Dolor : undefined;
+      const v = e.kind === 'movilidad' ? calculos.medida(e, 'Dolor') : undefined;
       if (v === undefined || v === '' || !Number.isFinite(Number(v))) continue;
       eventos.push({ fecha: e.date, zona: e.measures['Zona del dolor'] || '', valor: Number(v) });
     }

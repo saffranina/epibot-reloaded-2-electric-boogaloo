@@ -64,3 +64,11 @@ test('sueño y menstruación importados completan, pero lo escrito a mano manda'
   assert.equal(fila(r, '2026-01-13').sueno, 8);
   assert.equal(fila(r, '2026-01-13').menstruacion, 'Moderado');
 });
+
+test('las escalas se leen con el nombre que guarda el formulario del diario', () => {
+  const [f] = vistaDosis([
+    { kind: 'apetito', date: '2026-01-12', created: 1, measures: { 'Hambre física (0–10)': '4', 'Pensamientos sobre comida (food noise) (0–10)': '2' } },
+    { kind: 'digestivo', date: '2026-01-12', created: 1, measures: { 'Urgencia (0–10)': '1', 'Cólicos (0–10)': '5' } },
+  ], { hasta: '2026-01-12', dias: 1, medicamento: 'Wegovy' });
+  assert.deepEqual([f.hambre, f.foodNoise, f.urgencia, f.colicos], [4, 2, 1, 5]);
+});

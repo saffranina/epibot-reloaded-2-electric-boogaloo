@@ -44,7 +44,7 @@ const sembrar = (registros) => pagina.addInitScript((r) => {
   sessionStorage.sembrado = '1';
   for (const [k, v] of Object.entries(r)) localStorage.setItem(k, JSON.stringify(v));
 }, registros);
-const abrir = (consulta = '') => pagina.goto(base + consulta + '#salud');
+const abrir = (consulta = '') => pagina.goto(base + consulta + '#caminar');
 const texto = (s) => pagina.locator(s).innerText();
 const datos = () => pagina.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('foco.salud.') || k.startsWith('foco.movimiento.'))));
 const captura = async (nombre, opciones = {}) => { if (process.env.FOCO_CAPTURAS) await pagina.screenshot({ path: path.join(process.env.FOCO_CAPTURAS, nombre + '.png'), ...opciones }); };
@@ -54,12 +54,12 @@ const E = (kind, date, extra) => ({ kind, date, value: null, note: '', site: '',
 const DIARIO = {
   'foco.salud.v2.pasos.2026-01-18': E('pasos', '2026-01-18', { value: 5000 }),
   'foco.salud.v2.pasos.2026-01-15': E('pasos', '2026-01-15', { value: 1800 }),
-  'foco.salud.v2.d1': E('movilidad', '2026-01-18', { measures: { Dolor: '4', 'Zona del dolor': 'Rodillas' } }),
-  'foco.salud.v2.d2': E('movilidad', '2026-01-18', { measures: { Dolor: '2', 'Zona del dolor': 'Lumbar' } }),
-  'foco.salud.v2.d3': E('movilidad', '2026-01-19', { measures: { Dolor: '0' } }),
+  'foco.salud.v2.d1': E('movilidad', '2026-01-18', { measures: { 'Dolor (0–10)': '4', 'Zona del dolor': 'Rodillas' } }),
+  'foco.salud.v2.d2': E('movilidad', '2026-01-18', { measures: { 'Dolor (0–10)': '2', 'Zona del dolor': 'Lumbar' } }),
+  'foco.salud.v2.d3': E('movilidad', '2026-01-19', { measures: { 'Dolor (0–10)': '0' } }),
   'foco.salud.v1.w1': E('wegovy', '2026-01-16', { value: 0.5 }),
-  'foco.salud.v2.a1': E('apetito', '2026-01-17', { measures: { 'Hambre física': '3', 'Pensamientos sobre comida (food noise)': '0' } }),
-  'foco.salud.v2.g1': E('digestivo', '2026-01-17', { measures: { 'Escala de Bristol (1–7)': '4', Urgencia: '1', 'Cólicos': '2' } }),
+  'foco.salud.v2.a1': E('apetito', '2026-01-17', { measures: { 'Hambre física (0–10)': '3', 'Pensamientos sobre comida (food noise) (0–10)': '0' } }),
+  'foco.salud.v2.g1': E('digestivo', '2026-01-17', { measures: { 'Escala de Bristol (1–7)': '4', 'Urgencia (0–10)': '1', 'Cólicos (0–10)': '2' } }),
 };
 
 test('sin Apple Salud, Foco funciona y muestra lo manual', async () => {
@@ -86,7 +86,7 @@ test('se llega desde Ajustes; conectar, actualizar y eliminar con el proveedor s
   await pagina.waitForFunction(() => /Pasos actualizados/.test(document.querySelector('#saludEstado').textContent));
   await captura('integraciones');
   await pagina.locator('#integracionesDialog').getByLabel('Cerrar').click();
-  await pagina.goto(base + '?simulado=1#salud');
+  await pagina.goto(base + '?simulado=1#caminar');
   assert.match(await texto('#caminarHoy'), /5\.200 pasos hoy, hasta ahora/);
   assert.match(await fila('20 ene').innerText(), /Hoy · parcial/);
   assert.match(await fila('18 ene').innerText(), /3\.500[\s\S]*Datos simulados[\s\S]*También a mano: 5\.000/);
@@ -102,7 +102,7 @@ test('se llega desde Ajustes; conectar, actualizar y eliminar con el proveedor s
 
 test('sin muestras y error se explican sin inventar permisos ni borrar lo anterior', async () => {
   for (const [escenario, espera] of [['vacio', /no indica cuál/], ['error', /No se pudo leer/]]) {
-    await pagina.goto(base + '?simulado=' + escenario + '#salud');
+    await pagina.goto(base + '?simulado=' + escenario + '#caminar');
     await pagina.click('#caminarIntegraciones');
     await pagina.click('#saludConectar');
     await pagina.waitForFunction((r) => new RegExp(r).test(document.querySelector('#saludEstado').textContent), espera.source);
@@ -157,12 +157,14 @@ test('comparación y vista de dosis', async () => {
   assert.match(tabla, /más alto\s+—\s+2\.800/);
   assert.match(tabla, /0 de 7\s+6 de 7/);
   assert.match(tabla, /4\.000 \(6 días\)/);
+  await pagina.goto(base + '#peso-medicacion');
   await pagina.click('#dosisCaja summary');
   assert.match(await texto('#dosisResumen'), /hace 4 días, 0,5 mg/);
   assert.match(await pagina.locator('#dosisFilas tr', { hasText: '17 ene' }).innerText(), /17 ene\.?\s+1\s+—\s+3\s+0\s+1\s+4\s+2\s+—\s+—/);
   assert.equal(await pagina.evaluate(() => document.documentElement.scrollWidth), 390, 'la página no se desborda a lo ancho');
   assert.ok(await pagina.evaluate(() => document.querySelector('#compararCaja').getBoundingClientRect().right) <= 390);
   assert.ok(await pagina.evaluate(() => document.querySelector('.comparar-tabla').getBoundingClientRect().right) <= 390);
+  await pagina.goto(base + '#caminar');
   await pagina.locator('#compararCaja').evaluate((e) => e.scrollIntoView());
   await captura('comparar-y-dosis');
 });

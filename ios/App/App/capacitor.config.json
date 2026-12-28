@@ -3,7 +3,6 @@
   "appName": "Foco",
   "webDir": "public",
   "loggingBehavior": "none",
-  "backgroundColor": "#121729",
   "plugins": {
     "CapacitorHttp": { "disabled": true },
     "CapacitorCookies": { "disabled": true }

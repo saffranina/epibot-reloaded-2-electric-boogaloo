@@ -81,5 +81,8 @@
     return { media: media(xs), observados: xs.length, diasPeriodo: fechas.length };
   }
 
-  return { sumarDias, diferenciaDias, fechasEntre, resumirPasos, promedioMovil, periodos, comparar, dolorPorDia, resumirDolor };
+  // El diario guarda las escalas como «Dolor (0–10)». También se acepta el nombre sin la escala.
+  const medida = (entrada, nombre) => entrada.measures?.[nombre + ' (0–10)'] ?? entrada.measures?.[nombre];
+
+  return { medida, sumarDias, diferenciaDias, fechasEntre, resumirPasos, promedioMovil, periodos, comparar, dolorPorDia, resumirDolor };
 });

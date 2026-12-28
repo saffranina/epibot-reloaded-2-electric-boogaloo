@@ -115,6 +115,9 @@
   let selectedDay = todayKey();
   let allDates = false;
   let medicationView = false;
+  let pantalla = 'resumen';
+  let pesoVista = 'peso';
+  let borrarAviso = 0;
   const strengths = new Map([['Wegovy',[0.25,0.5,1,1.7,2.4]], ['Esomeprazol',[20,40]], ['Enalapril',[2.5,5,10,20]]]);
   const isMed = (entry) => entry.kind === 'wegovy' || entry.kind === 'medicacion';
   const medName = (entry) => entry.kind === 'wegovy' ? 'Wegovy' : entry.drug;
@@ -312,7 +315,7 @@
     for (const [kind, selector] of [['pasos', '#healthSteps'], ['sueno', '#healthSleep']]) {
       const total = daily.find((entry) => entry.kind === kind);
       $(selector).textContent = total ? number.format(total.value) : '—';
-      const action = dialog.querySelector('[data-health-kind="' + kind + '"]');
+      const action = dialog.querySelector('.health-counters [data-health-kind="' + kind + '"]');
       action.textContent = (total ? 'Editar ' : 'Cargar ') + (kind === 'pasos' ? 'pasos' : 'horas');
       if (kind === 'pasos') $('#healthStepsUnit').textContent = total?.value === 1 ? 'paso' : 'pasos';
     }
@@ -368,7 +371,6 @@
     $('#healthDoseDate').textContent = dose ? formatDate(dose.date) + ' · ' + (dose.action || 'Aplicación') : 'Todavía no hay registros.';
     if (dose?.measures?.['Próxima aplicación anotada']) $('#healthDoseDate').textContent += ' · Próxima anotada: ' + formatDate(dose.measures['Próxima aplicación anotada']);
     const costs = new Map();
-    $('#healthCosts').hidden = allDates;
     for (const item of throughDay.filter((entry) => entry.kind === 'compra')) {
       const currency = item.measures?.Moneda, price = item.measures?.['Importe pagado'];
       if (!currency || price == null) continue;
@@ -386,20 +388,23 @@
     try {
       entries = readEntries();
       $('#knownMeds').replaceChildren(...knownMeds().map(n => new Option(n,n)));
-      $('#medPanel').hidden = !medicationView;
+      $('#pesoPanel').hidden = pesoVista !== 'peso';
+      $('#medPanel').hidden = pesoVista !== 'medicacion';
+      $('#labPanel').hidden = pesoVista !== 'laboratorio';
+      // Una sola lista de registros: va en Diario o, con la medicación, en Peso.
+      (medicationView ? $('#medPanel') : $('#pDiario')).append(document.querySelector('.health-history'));
       filter.hidden = medicationView;
       const medFilter = $('#medFilter'), prior = medFilter.value;
       medOptions(medFilter, knownMeds(), 'Todos'); medFilter.value = knownMeds().includes(prior) ? prior : '';
-      $('#medTab').setAttribute('aria-pressed', String(medicationView));
+      for (const [id, v] of [['#pesoTab', 'peso'], ['#medTab', 'medicacion'], ['#labTab', 'laboratorio']]) $(id).setAttribute('aria-pressed', String(pesoVista === v));
       $('#healthDaily').hidden = allDates;
-      $('#healthCosts').hidden = allDates;
       $('#healthHistoryBtn').setAttribute('aria-pressed', String(allDates && !medicationView));
       $('#healthDiaryBtn').setAttribute('aria-pressed', String(!allDates));
       $('#healthListTitle').textContent = medicationView ? 'Historial de medicación' : allDates ? 'Todos los registros' : 'Registros del día';
       dayPicker.value = selectedDay;
       dayPicker.max = todayKey();
       $('#healthNext').disabled = selectedDay >= dayPicker.max;
-      if (!allDates) renderDay();
+      renderDay();
       renderHistory();
       // Avisar a tratamiento.js (costo-beneficio) que hay datos nuevos.
       document.dispatchEvent(new CustomEvent('salud:refresh', { detail: { entries, selectedDay, allDates,
@@ -407,10 +412,11 @@
         describe: (entry) => [entryTitle(entry), entry.site, entry.note, clinicalText(entry).replace(/\n/g, ' · '),
           (entry.ingredients || []).map(mealCalculator.describe).join(', ')].filter(Boolean).join(' · '),
         label: (kind) => types[kind]?.label || kind } }));
-      $('#clinicalTrends').hidden = !allDates || medicationView;
-      if (allDates && !medicationView) renderSeries();
+      renderSeries();
       $('#healthExport').disabled = !entries.length;
       status.textContent = message;
+      clearTimeout(borrarAviso);
+      if (message) borrarAviso = setTimeout(() => { status.textContent = ''; }, 4000);
     } catch {
       $('#healthExport').disabled = true;
       status.textContent = 'No se pudo leer el historial de este navegador.';
@@ -560,7 +566,7 @@
     }
     editor.close();
     if (medicationView && $('#medFilter').value && $('#medFilter').value !== drug) $('#medFilter').value = '';
-    if (!allDates) selectedDay = dateField.value;
+    if (pantalla === 'diario' && !allDates) selectedDay = dateField.value;
     if (filter.value && filter.value !== kind) filter.value = '';
     refresh('Registro guardado.');
   });
@@ -586,6 +592,7 @@
   }
 
   $('#healthExport').addEventListener('click', () => {
+    $('#settings').close();
     refresh();
     if ($('#healthExport').disabled) return;
     const rows = [['Fecha', 'Registro', 'Peso (kg)', 'Dosis aplicada (mg)', 'Lugar de aplicación', 'Nota',
@@ -640,27 +647,40 @@
   }
 
   for (const [value, spec] of Object.entries(types)) filter.add(new Option(spec.label, value));
-  for (const kind of Object.keys(clinical).filter((key) => !types[key].field && key !== 'meta')) {
+  for (const kind of Object.keys(clinical).filter((key) => !types[key].field && !['meta', 'laboratorio', 'compra', 'evento'].includes(key))) {
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.healthKind = kind;
     button.textContent = '+ ' + types[kind].label;
-    dialog.querySelector('.health-kinds').append(button);
+    dialog.querySelector('.health-add .health-kinds').append(button);
   }
+  /* Pestañas. La dirección dice cuál se ve: #diario, #peso-medicacion… «#salud» es la dirección anterior. */
+  const PANTALLAS = { resumen: 'Resumen', diario: 'Diario', caminar: 'Caminar', peso: 'Peso', foco: 'Foco' };
+  const larga = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
   function navigate() {
-    const focus = location.hash === '#foco', health = location.hash === '#salud';
+    const [pedida, vista] = location.hash.slice(1).split('-');
+    pantalla = PANTALLAS[pedida] ? pedida : pedida === 'salud' ? 'diario' : 'resumen';
     for (const modal of document.querySelectorAll('dialog[open]')) modal.close();
-    $('#homePage').hidden = focus || health;
-    $('#focusPage').hidden = !focus;
-    dialog.hidden = !health;
-    if (health) {
-      selectedDay = todayKey();
-      showView(false);
+    $('#focusPage').hidden = pantalla !== 'foco';
+    dialog.hidden = pantalla === 'foco';
+    for (const id of ['resumen', 'diario', 'caminar', 'peso']) $('#p' + id[0].toUpperCase() + id.slice(1)).hidden = id !== pantalla;
+    for (const enlace of document.querySelectorAll('#pestanas a')) {
+      if (enlace.hash === '#' + pantalla) enlace.setAttribute('aria-current', 'page');
+      else enlace.removeAttribute('aria-current');
     }
-    const heading = document.querySelector('main:not([hidden]) h1, main:not([hidden]) h2');
+    $('#healthHeading').textContent = PANTALLAS[pantalla];
+    $('#pantallaFecha').textContent = larga.format(new Date());
+    selectedDay = todayKey();
+    if (pantalla === 'peso') showPeso(vista);
+    else showView(false);
+    const heading = document.querySelector('main:not([hidden]) h1');
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });
     window.scrollTo(0, 0);
+  }
+  function showPeso(vista) {
+    pesoVista = ['medicacion', 'laboratorio'].includes(vista) ? vista : 'peso';
+    showView(pesoVista === 'medicacion', pesoVista === 'medicacion');
   }
   window.addEventListener('hashchange', navigate);
   navigate();
@@ -758,6 +778,7 @@
   $('#basalForm').addEventListener('input', renderBasal);
   $('#basalForm').addEventListener('submit', e => e.preventDefault());
   $('#clinicalPrint').addEventListener('click', async () => {
+    $('#settings').close();
     const report = $('#clinicalReport'), title = document.createElement('h1');
     title.textContent = 'Historial de salud';
     report.replaceChildren(title);
@@ -777,7 +798,11 @@
     }
   });
   $('#healthDiaryBtn').addEventListener('click', () => showView(false));
-  $('#medTab').addEventListener('click', () => showView(true, true));
+  for (const [id, v] of [['#pesoTab', 'peso'], ['#medTab', 'medicacion'], ['#labTab', 'laboratorio']]) $(id).addEventListener('click', () => showPeso(v));
+  $('#ajustesBtn').addEventListener('click', () => $('#settingsBtn').click());
+  const registrar = $('#registrarDialog');
+  $('#registrarBtn').addEventListener('click', () => registrar.showModal());
+  $('#registrarCaminata').addEventListener('click', () => { registrar.close(); $('#caminataNueva').click(); });
   $('#medSummary').addEventListener('change', renderDay);
   $('#medFilter').addEventListener('change', () => { limit = 10; renderHistory(); });
   $('#healthHistoryBtn').addEventListener('click', () => showView(true));
@@ -796,8 +821,9 @@
       status.textContent = 'No se pudo guardar el registro en este navegador.';
     }
   });
-  for (const button of dialog.querySelectorAll('[data-health-quick]')) {
+  for (const button of document.querySelectorAll('[data-health-quick]')) {
     button.addEventListener('click', () => {
+      registrar.close();
       const kind = button.dataset.healthQuick;
       const entry = { kind, date: selectedDay, value: 1, time: selectedDay === todayKey() ? currentTime() : '',
         note: '', site: '', created: Date.now() };
@@ -811,8 +837,8 @@
     });
   }
   $('#healthCancel').addEventListener('click', () => editor.close());
-  for (const button of dialog.querySelectorAll('[data-health-kind]')) {
-    button.addEventListener('click', () => openEditor(button.dataset.healthKind));
+  for (const button of document.querySelectorAll('[data-health-kind]')) {
+    button.addEventListener('click', () => { registrar.close(); openEditor(button.dataset.healthKind); });
   }
   amount.addEventListener('input', () => amount.setCustomValidity(''));
   note.addEventListener('input', () => note.setCustomValidity(''));
@@ -821,6 +847,6 @@
   filter.addEventListener('change', () => { limit = 10; renderHistory(); });
   $('#healthMore').addEventListener('click', () => { limit += 10; renderHistory(); });
   window.addEventListener('storage', (event) => {
-    if (!dialog.hidden && (event.key === null || healthKey(event.key))) refresh();
+    if (event.key === null || healthKey(event.key)) refresh();
   });
 })();

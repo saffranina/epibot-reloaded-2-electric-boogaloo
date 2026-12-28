@@ -32,14 +32,14 @@ No probado: Safari o WebKit, iPhone, menú Compartir, permiso real de Salud, un 
 
 Importar 76.723 muestras de pasos desde 69,2 MB de XML (ZIP de 3,0 MB) tomó 6,6 s en el servidor. En un iPhone puede tardar más.
 
-Para ver la pantalla con datos inventados: `cd pomodoro && python3 -m http.server 8000` y abrir `http://localhost:8000/?simulado=1#salud`. También `simulado=vacio` y `simulado=error`. Solo funciona en `localhost`.
+Para ver la pantalla con datos inventados: `cd pomodoro && python3 -m http.server 8000` y abrir `http://localhost:8000/?simulado=1#caminar`. También `simulado=vacio` y `simulado=error`. Solo funciona en `localhost`.
 
 ## Archivos
 
 - Nuevos: `pomodoro/actividad/`, `ios/`, `pruebas/`, `docs/ios/`, `package.json`.
 - Cambiados: `pomodoro/index.html` (panel, diálogos, scripts), `pomodoro/sw.js` (versión v25 y archivos nuevos), `pomodoro/salud.js` (en la app del iPhone, el CSV sale por Compartir), `pomodoro/README.md`, `pomodoro/style.css` y `pomodoro/salud.css` (letra).
 - Letra: Helvética en toda la app y en la maqueta, por pedido de Deb. Las dos tipografías anteriores siguen en `pomodoro/fonts/`, sin usarse. En el servidor se vio con Nimbus Sans, un equivalente libre; falta verla en el iPhone.
-- Rediseño con estética de iPhone y entrada hablada: solo propuesta en `docs/ios/propuesta/`, sin programar.
+- Rediseño con pestañas: hecho, ver [pestanas.md](pestanas.md). La entrada hablada sigue siendo solo una propuesta.
 
 ---
 
@@ -94,8 +94,8 @@ Al final debe decir `BUILD SUCCEEDED`. Si no, copia las líneas con `error:` y p
 2. En el iPhone: Ajustes → Privacidad y seguridad → **Modo de desarrollador** → activar. Se reinicia.
 3. En Xcode, arriba, elige tu iPhone y toca **▶**.
 4. Si el iPhone dice «Desarrollador no confiable»: Ajustes → General → VPN y gestión de dispositivos → tu cuenta → Confiar.
-5. En Foco: **Foco → Ajustes (engranaje) → Integraciones · Apple Salud → Conectar**. Activa **Pasos**.
-6. Ve a **Salud**. Deben verse los últimos 7 días.
+5. En Foco: **engranaje → Apple Salud y respaldo → Conectar**. Activa **Pasos**.
+6. Ve a **Caminar**. Deben verse los últimos 7 días.
 
 Para el simulador, que no trae pasos: Product → Scheme → Edit Scheme → Run → Arguments → agrega `-FocoSimulado`.
 
@@ -116,6 +116,15 @@ Para el simulador, que no trae pasos: Product → Scheme → Edit Scheme → Run
 - La app del iPhone empieza **vacía**: no ve lo que tienes en la Foco web. El botón «Guardar respaldo» todavía no está en la web publicada; llega cuando se una esta rama a `main`, que además publica la web. Mientras tanto, sigue usando la web como siempre y prueba la app con registros de ejemplo.
 - Con una cuenta gratuita, la app deja de abrir a los 7 días. Conecta el iPhone y toca ▶ otra vez. **No borres la app**: al borrarla se pierden sus datos.
 - En la app no suena el aviso del temporizador con la pantalla bloqueada. Para eso sigue usando la web.
+
+## Sesión en la Mac, 28/12/2026
+
+- Compila en Xcode 27.3 para simulador y para iPhone (sin firma). `swift test`: 6 bien.
+- Simulador iPhone 18 Pro, iOS 27.3: abre, guarda el peso y lo conserva al reabrir. El permiso de Salud se muestra y pide solo Pasos; sin muestras lo explica sin poner ceros.
+- Corregido: no se podía escribir en los campos de Mi salud (`user-select: none` heredado).
+- Corregido: el dolor, el hambre y los síntomas del diario no llegaban a Caminar ni a la tabla de dosis. El formulario guarda «Dolor (0–10)» y se buscaba «Dolor».
+- Sin correr en esta Mac por falta de Node: `npm test` completo y `npm run test:navegador`. Los recorridos de navegador se adaptaron a las pestañas, pero todavía no se ejecutaron.
+- Falta: iPhone real, pasos reales y menú Compartir.
 
 ## Pendiente
 

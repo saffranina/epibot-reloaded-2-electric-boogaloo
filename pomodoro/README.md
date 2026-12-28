@@ -20,13 +20,11 @@ Temporizador pomodoro instalable en el teléfono (PWA). No necesita Mac ni App S
 
 ## Mi salud
 
-La pantalla de inicio tiene dos accesos, **Foco** y **Salud**. Desde cualquiera
-podés volver con **Inicio**. El temporizador mantiene la hora de finalización.
-Salud reúne el diario, el seguimiento de síntomas y las mediciones. Desde
-**Historial completo → Evolución de mis mediciones** podés explorar una serie
-por fecha. El informe se puede imprimir o guardar en PDF desde el navegador.
+Foco tiene cinco pestañas: **Resumen**, **Diario**, **Caminar**, **Peso** y **Foco**. Podés cambiar
+de una a otra sin detener el temporizador. El **engranaje** reúne los ajustes, Apple Salud, el respaldo y las
+exportaciones a CSV y PDF. Desde **Peso → Laboratorio** podés explorar la evolución de cada medición por fecha.
 
-En **Mi salud → Diario**, elegí una fecha para anotar comidas, kcal, vasos de agua,
+En **Diario**, elegí una fecha para anotar comidas, kcal, vasos de agua,
 cafés, pasos, sueño, presión arterial, peso, aplicaciones de Wegovy y cómo te sentiste.
 El agua y el café se suman con un toque. Los pasos y las horas de sueño se cargan
 como totales del día y se pueden corregir. Las kcal de cada entrada son opcionales.
@@ -38,8 +36,8 @@ y guarda el detalle cuando guardás la comida. El catálogo funciona sin conexi�
 y usa valores por 100 g de porción comestible de la [Tabla SARA 2 del Ministerio de Salud](https://iah.salud.gob.ar/doc/720.pdf).
 
 Con el último peso y la última altura registrados hasta la fecha elegida, Foco
-calcula el IMC. Desde **Historial completo** podés consultar, editar, eliminar
-y exportar tus registros a CSV. Se guardan en el navegador de este dispositivo.
+calcula el IMC. Desde **Historial completo** podés consultar, editar y eliminar
+tus registros. Se guardan en el navegador de este dispositivo.
 
 ### Mi día
 
@@ -47,19 +45,19 @@ En el diario, la tarjeta **Mi día** guarda un texto libre por fecha sobre cómo
 
 ### Pasos, dolor y caminatas
 
-La tarjeta **¿Puedo caminar más con menos dolor?** del diario muestra los últimos 7 días con pasos, dolor por zona, origen y hora de actualización. Los días sin datos no cuentan como cero y hoy es siempre parcial. Desde ahí puedes anotar una caminata, comparar períodos y ver los días desde la última dosis registrada.
+La tarjeta **¿Puedo caminar más con menos dolor?** de la pestaña Caminar muestra los últimos 7 días con pasos, dolor por zona, origen y hora de actualización. Los días sin datos no cuentan como cero y hoy es siempre parcial. Desde ahí puedes anotar una caminata, comparar períodos y ver los días desde la última dosis registrada.
 
-En **Foco → Ajustes → Integraciones** puedes importar el ZIP que exporta la app Salud (se lee en el dispositivo y cada importación se puede deshacer) y guardar o restaurar un respaldo en JSON. Apple Salud directo solo funciona en la app para iPhone: ver [docs/ios](../docs/ios/estado.md).
+En **engranaje → Apple Salud y respaldo** puedes importar el ZIP que exporta la app Salud (se lee en el dispositivo y cada importación se puede deshacer) y guardar o restaurar un respaldo en JSON. Apple Salud directo solo funciona en la app para iPhone: ver [docs/ios](../docs/ios/estado.md).
 
 ### Metas, metabolismo y evolución
 
-Desde el diario podés definir metas personales por indicador y fecha. La calculadora de metabolismo basal utiliza el último peso disponible para la fecha elegida y permite ajustar el peso para el cálculo. Usa las ecuaciones de Schofield para personas de 18 años en adelante de la [tabla 5.2 de FAO/OMS/UNU](https://www.fao.org/4/Y5686e/y5686e07.htm).
+Desde la pestaña Peso podés definir metas personales por indicador y fecha. La calculadora de metabolismo basal utiliza el último peso disponible para la fecha elegida y permite ajustar el peso para el cálculo. Usa las ecuaciones de Schofield para personas de 18 años en adelante de la [tabla 5.2 de FAO/OMS/UNU](https://www.fao.org/4/Y5686e/y5686e07.htm).
 
-En **Historial completo → Evolución de mis mediciones**, una fecha de comparación divide dos períodos de 14 días. La fecha elegida inicia el segundo período. Cada día con datos aporta una media diaria.
+En **Peso → Laboratorio → Evolución de mis mediciones**, una fecha de comparación divide dos períodos de 14 días. La fecha elegida inicia el segundo período. Cada día con datos aporta una media diaria.
 
 ### Medicación
 
-En **Salud → Medicación** podés registrar tomas, aplicaciones, inicios, cambios de dosis o frecuencia, suspensiones y reinicios. Elegí el medicamento y los mg o ingresá otra dosis. El filtro reúne todos los eventos de un mismo medicamento por fecha. Las compras nuevas usan pesos uruguayos (UYU) por defecto.
+En **Peso → Medicación** podés registrar tomas, aplicaciones, inicios, cambios de dosis o frecuencia, suspensiones y reinicios. Elegí el medicamento y los mg o ingresá otra dosis. El filtro reúne todos los eventos de un mismo medicamento por fecha. Las compras nuevas usan pesos uruguayos (UYU) por defecto.
 
 ### Costo-beneficio de Wegovy
 

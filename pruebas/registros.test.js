@@ -134,3 +134,8 @@ test('una caminata dañada no impide leer las demás', () => {
   R.guardarCaminata(a, caminata());
   assert.equal(R.leerCaminatas(a).length, 1);
 });
+
+test('el dolor se lee con el nombre que guarda el formulario del diario', () => {
+  const ev = R.eventosDolor([{ kind: 'movilidad', date: '2026-01-02', measures: { 'Dolor (0–10)': '3', 'Zona del dolor': 'Rodillas' } }], []);
+  assert.deepEqual(ev, [{ fecha: '2026-01-02', zona: 'Rodillas', valor: 3 }]);
+});

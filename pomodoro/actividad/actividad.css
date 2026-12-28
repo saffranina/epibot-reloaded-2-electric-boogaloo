@@ -2,44 +2,44 @@
 .caminar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .caminar h3 { margin: 0; }
 .caminar .caminar-hoy { font-size: 16px; }
-.caminar-hoy b { font-size: 30px; font-weight: 600; color: var(--gold); }
+.caminar-hoy b { font-size: 30px; font-weight: 600; color: var(--marca); }
 .caminar-tabla { width: 100%; border-collapse: collapse; font-size: 15px; }
 .caminar-tabla caption { text-align: left; color: var(--muted); font-size: 13px; padding-bottom: 4px; }
 .caminar-tabla th { text-align: left; font-weight: 500; }
 .caminar-tabla tbody th { white-space: nowrap; }
 .caminar-tabla thead th { color: var(--muted); font-size: 12.5px; }
-.caminar-tabla th, .caminar-tabla td { padding: 8px 8px 8px 0; border-bottom: 1px solid #ffffff14; vertical-align: top; }
+.caminar-tabla th, .caminar-tabla td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
 .caminar-tabla small, .caminatas-lista small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .caminar .sin-dato { color: var(--muted); }
 .caminar-acciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .caminar-acciones button, .pendiente button {
-  min-height: 44px; padding: 6px 10px; border-radius: 13px; border: 1px solid #ffffff24;
+  min-height: 44px; padding: 6px 10px; border-radius: 13px; border: 1px solid var(--linea);
   background: var(--bg); color: var(--text); font: inherit; font-size: 15px; font-weight: 550; cursor: pointer;
 }
 .caminar-acciones button:disabled { opacity: .45; }
 .caminar-acciones button[hidden] { display: none; }
 .pendiente { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; margin-bottom: 6px;
-  border-radius: 14px; background: #e8bf621f; border: 1px solid #e8bf6240; font-size: 14.5px; }
+  border-radius: 14px; background: var(--tinte); border: 1px solid var(--marca); font-size: 14.5px; }
 .pendiente button { white-space: nowrap; }
-.caminar details { border-top: 1px solid #ffffff14; padding-top: 10px; }
+.caminar details { border-top: 1px solid var(--linea); padding-top: 10px; }
 .caminar details[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .caminar details::details-content { min-width: 0; }
-.caminar summary { color: var(--gold); cursor: pointer; min-height: 28px; }
-.caminar select { background: var(--bg); color: var(--text); border: 1px solid #ffffff24; border-radius: 10px; padding: 7px 8px; font-size: 16px; max-width: 100%; }
+.caminar summary { color: var(--marca); cursor: pointer; min-height: 28px; }
+.caminar select { background: var(--bg); color: var(--text); border: 1px solid var(--linea); border-radius: 10px; padding: 7px 8px; font-size: 16px; max-width: 100%; }
 .caminar details .t-table { max-width: 100%; }
 .comparar-tabla thead th { font-weight: 500; }
 .dosis-tabla { max-height: 22rem; overflow: auto; }
 .dosis-tabla th, .dosis-tabla td { white-space: nowrap; padding-right: 12px; }
 .dosis-tabla thead th { position: sticky; top: 0; background: var(--surface); }
-.dosis-tabla .dia-dosis { color: var(--gold); font-weight: 600; }
+.dosis-tabla .dia-dosis { color: var(--marca); font-weight: 600; }
 .caminatas-lista { list-style: none; margin: 0; padding: 0; }
-.caminatas-lista li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #ffffff14; }
+.caminatas-lista li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea); }
 .caminatas-lista li:first-child { border-top: 0; }
 .caminatas-lista button { min-height: 44px; }
 
 .caminata-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 #caminataDolor { display: grid; gap: 12px; }
-.dolor-momento { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid #ffffff1f; border-radius: 14px; min-width: 0; }
+.dolor-momento { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--linea); border-radius: 14px; min-width: 0; }
 .dolor-momento legend { padding: 0 6px; font-size: 15px; }
 .dolor-zona { display: grid; grid-template-columns: minmax(0, 1fr) 76px 40px; gap: 6px; }
 .dolor-zona button { background: none; border: 0; color: var(--muted); font-size: 18px; min-height: 44px; }
@@ -50,9 +50,9 @@
 .integraciones [hidden] { display: none; }
 .integracion-estado { font-size: 15px; line-height: 1.4; }
 .integraciones .link-btn { justify-self: start; min-height: 44px; text-align: left; }
-.importar-opciones { border: 1px solid #ffffff1f; border-radius: 14px; margin: 0; padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
+.importar-opciones { border: 1px solid var(--linea); border-radius: 14px; margin: 0; padding: 10px 12px; display: grid; gap: 8px; min-width: 0; }
 .importar-opciones .check { display: flex; align-items: center; gap: 10px; min-height: 32px; }
 .importar-opciones .check input { width: 22px; height: 22px; }
 #importarProgreso label { display: grid; gap: 6px; }
-#importarBarra { width: 100%; accent-color: var(--gold); }
+#importarBarra { width: 100%; accent-color: var(--marca); }
 #importarLista { margin: 0; padding-left: 18px; line-height: 1.5; }

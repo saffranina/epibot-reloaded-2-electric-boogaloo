@@ -1,23 +1,7 @@
-.health-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 12px;
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid #ffffff20;
-  border-radius: 24px;
-  font-size: 15px;
-  font-weight: 550;
-}
-.health-open span { color: #f29eb1; font-size: 22px; }
-.health-sheet {
-  background: radial-gradient(110% 24rem at 92% -6%, #55344c88, transparent 82%);
-}
 .health-sheet [hidden], .health-form [hidden] { display: none; }
 .health-sheet p, .health-form p, .health-sheet figure { margin: 0; }
 .health-journal {
-  padding: 14px 16px; background: var(--surface); border: 1px solid #ffffff12; border-radius: 18px; display: grid; gap: 6px;
+  padding: 14px 16px; background: var(--surface); border: 1px solid var(--linea); border-radius: 18px; display: grid; gap: 6px;
 }
 .health-journal-head { display: flex; justify-content: space-between; align-items: center; }
 .health-journal-head h3 { margin: 0; }
@@ -27,8 +11,8 @@
 .health-journal-text.empty { color: var(--muted); font-size: 14px; }
 .health-weight {
   padding: 18px;
-  background: linear-gradient(122deg, #383457, #272b4d 78%);
-  border: 1px solid #e5c5fb25;
+  background: var(--surface);
+  border: 1px solid var(--linea);
   border-radius: var(--radius);
 }
 .health-weight-top, .health-dose, .health-footer {
@@ -37,41 +21,41 @@
   align-items: center;
   gap: 12px;
 }
-.health-bmi { display: grid; align-content: start; justify-items: start; gap: 3px; border-left: 1px solid #ffffff24; padding-left: 15px; }
+.health-bmi { display: grid; align-content: start; justify-items: start; gap: 3px; border-left: 1px solid var(--linea); padding-left: 15px; }
 .health-bmi strong { font-size: 25px; }
 .health-bmi small { font-size: 12px; color: var(--muted); }
 .health-weight-value strong { font-size: clamp(36px, 9vw, 48px); font-weight: 600; }
-.health-weight-value small { color: #dfd4ea; font-size: 19px; }
+.health-weight-value small { color: var(--muted); font-size: 19px; }
 .health-caption, #healthTrend figcaption { color: var(--muted); font-size: 14px; line-height: 1.4; }
 .weight-loss { margin-top: 12px; display: grid; gap: 6px; }
 .weight-loss #lossGoal:not([hidden]) { display: grid; gap: 6px; margin-top: 4px; }
 .loss-chip {
   justify-self: start; display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px; border-radius: 999px; font-size: 15px; font-weight: 600;
-  background: rgba(232, 191, 98, .16); color: var(--gold); border: 1px solid rgba(232, 191, 98, .35);
+  background: var(--tinte); color: var(--marca); border: 1px solid var(--tinte);
 }
 .loss-chip .loss-kg { font-size: 26px; font-weight: 700; letter-spacing: .3px; }
 .loss-chip { padding: 6px 16px; gap: 8px; }
-.weight-loss.up .loss-chip { background: #ffffff10; color: var(--muted); border-color: #ffffff1f; }
-.loss-bar { height: 10px; border-radius: 5px; background: #ffffff14; overflow: hidden; }
-.loss-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #c9973a, var(--gold)); transition: width .5s ease; }
-#healthTrend { margin-top: 12px; border-top: 1px solid #ffffff16; padding-top: 8px; }
+.weight-loss.up .loss-chip { background: var(--relleno); color: var(--muted); border-color: var(--linea); }
+.loss-bar { height: 10px; border-radius: 5px; background: var(--relleno); overflow: hidden; }
+.loss-bar i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width .5s ease; }
+#healthTrend { margin-top: 12px; border-top: 1px solid var(--linea); padding-top: 8px; }
 #healthTrend svg { width: 100%; height: 65px; display: block; }
 #healthTrend figcaption { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
 #healthTrend figcaption span:last-child { text-align: right; }
 .health-dose {
   padding: 14px 16px;
   background: var(--surface);
-  border: 1px solid #ffffff12;
+  border: 1px solid var(--linea);
   border-radius: 18px;
 }
-.health-dose b { color: #f5c6d2; text-align: right; white-space: nowrap; }
+.health-dose b { color: var(--marca); text-align: right; white-space: nowrap; }
 .health-add { padding: 4px 0; }
 .health-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 9px; }
 .health-kinds button, #healthFilter {
   background: var(--surface);
   color: var(--text);
-  border: 1px solid #ffffff24;
+  border: 1px solid var(--linea);
   border-radius: 13px;
   font-size: 15px;
   font-weight: 550;
@@ -80,35 +64,37 @@
 #healthDaily { display: grid; gap: 14px; }
 #healthDaily[hidden] { display: none; }
 .health-views {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 4px;
-  border-radius: 24px; background: var(--surface);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px;
+  border-radius: 12px; background: var(--pista);
 }
 .health-views button, .health-calendar button, .health-counters button, .health-food-add {
   border: 0; font: inherit; cursor: pointer;
 }
-.health-views button { min-height: 38px; border-radius: 22px; background: transparent; color: var(--muted); }
-.health-views button[aria-pressed="true"] { color: #26203a; background: var(--gold); font-weight: 600; }
+.health-views button { min-height: 38px; border-radius: 10px; font-size: 15px; background: transparent; color: var(--text); }
+.health-views button[aria-pressed="true"] { background: var(--ficha); font-weight: 600; box-shadow: 0 1px 4px #0002; }
 .health-calendar { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px auto; gap: 5px; }
 .health-calendar button, .health-calendar input {
   min-width: 0; min-height: 40px; background: var(--surface); color: var(--text);
-  border: 1px solid #ffffff20; border-radius: 12px; font: inherit; text-align: center;
+  border: 1px solid var(--linea); border-radius: 12px; font: inherit; text-align: center;
 }
 .health-calendar input { padding: 3px 8px; width: 100%; font-size: 16px; }
+/* En el iPhone, los campos de fecha y hora no se achican solos y se montan sobre lo que tienen al lado. */
+.health-calendar input, .health-form input[type="date"], .health-form input[type="time"] { min-width: 0; -webkit-appearance: none; appearance: none; }
 .health-calendar button { padding: 0 9px; }
 .health-calendar button:disabled { opacity: .44; }
 .health-food {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px;
-  background: linear-gradient(118deg, #41354e, #2b2f50 85%); border: 1px solid #e9c3ed26; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--linea); border-radius: var(--radius);
 }
 .health-food img { width: 34%; height: 98px; object-fit: contain; }
-.health-food .health-kcal { margin: 4px 0; color: #ecdfa9; }
+.health-food .health-kcal { margin: 4px 0; color: var(--muted); }
 .health-kcal strong { font-size: 36px; line-height: 1.05; color: var(--text); }
-.health-food-add { min-height: 40px; margin-top: 10px; padding: 5px 14px; border-radius: 14px; color: #261f32; background: var(--gold); }
+.health-food-add { min-height: 40px; margin-top: 10px; padding: 5px 14px; border-radius: 14px; color: var(--on-accent); background: var(--accent); }
 .health-counters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.health-counters > div { background: var(--surface); padding: 12px 14px 5px; border-radius: 17px; border: 1px solid #ffffff15; }
+.health-counters > div { background: var(--surface); padding: 12px 14px 5px; border-radius: 17px; border: 1px solid var(--linea); }
 .health-counters p { color: var(--muted); font-size: 14px; }
 .health-counters b { font-size: 23px; color: var(--text); }
-.health-counters button { color: var(--gold); background: transparent; min-height: 40px; padding: 0 4px 0 0; }
+.health-counters button { color: var(--marca); background: transparent; min-height: 40px; padding: 0 4px 0 0; }
 .health-add .health-caption:not(:empty) { margin-top: 10px; }
 .health-form input[readonly] { color: var(--muted); }
 #healthFilter { padding: 4px 8px; background: var(--bg); min-height: 36px; font-size: 14px; }
@@ -119,7 +105,7 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   column-gap: 12px;
-  border-top: 1px solid #ffffff15;
+  border-top: 1px solid var(--linea);
   padding: 12px 0 6px;
 }
 .health-entry + .health-entry { margin-top: 6px; }
@@ -129,10 +115,10 @@
 .health-entry button { min-height: 44px; }
 .health-footer { align-items: flex-start; flex-direction: column; gap: 3px; padding: 0 3px; }
 .health-footer button:disabled { color: var(--muted); opacity: .75; }
-.health-feedback { color: #f5d8aa; font-size: 14px; }
+.health-feedback { color: var(--marca); font-size: 14px; }
 .health-feedback:empty { display: none; }
 .health-form { display: flex; flex-direction: column; gap: 13px; }
-.health-form h2 { margin: 0; color: var(--gold); font-size: 24px; }
+.health-form h2 { margin: 0; color: var(--text); font-size: 24px; }
 .health-form label { display: grid; gap: 5px; color: var(--text); font-size: 15px; }
 .health-form input, .health-form select, .health-form textarea {
   width: 100%;
@@ -140,7 +126,7 @@
   padding: 10px;
   color: var(--text);
   background: var(--bg);
-  border: 1px solid #ffffff26;
+  border: 1px solid var(--linea);
   border-radius: 11px;
   font: inherit;
   font-size: 16px;
@@ -148,40 +134,30 @@
 .health-form textarea { resize: vertical; }
 .health-form button[type="submit"] { margin-left: auto; }
 .ingredient-add {
-  min-height: 42px; width: 100%; border: 1px solid #e8bf6266; border-radius: 12px;
-  color: var(--gold); background: var(--bg); font: inherit; cursor: pointer;
+  min-height: 42px; width: 100%; border: 1px solid var(--marca); border-radius: 12px;
+  color: var(--marca); background: var(--bg); font: inherit; cursor: pointer;
 }
 #mealParts { list-style: none; padding: 0; margin: 0 0 8px; }
 #mealParts:empty { display: none; }
-#mealParts li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid #ffffff20; }
+#mealParts li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--linea); }
 #mealParts li > div { min-width: 0; overflow-wrap: anywhere; }
 #mealParts small { display: block; color: var(--muted); }
 #mealParts button { min-height: 40px; }
 #labelFields { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
 #labelFields[hidden] { display: none; }
 #catalogFields p { margin-top: 6px; }
-#catalogFields a { color: var(--gold); }
+#catalogFields a { color: var(--marca); }
 .ingredient-preview { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; background: var(--bg); border-radius: 12px; padding: 12px; }
-.ingredient-preview strong { color: var(--gold); }
+.ingredient-preview strong { color: var(--marca); }
 .health-entry details { margin-top: 5px; font-size: 14px; overflow-wrap: anywhere; }
-.health-entry summary { color: var(--gold); cursor: pointer; }
+.health-entry summary { color: var(--marca); cursor: pointer; }
 .health-entry details ul { padding-left: 18px; margin: 6px 0; }
 @media (prefers-reduced-motion: reduce) {
   #healthDialog[open] { animation: none; }
 }
 .app[hidden], .health-page[hidden] { display: none; }
-.home-page { padding-top: max(12vh, 48px); }
-.home-page h1 { color: var(--gold); font-size: 38px; margin: 0 0 10px; }
-.home-page nav, #clinicalFields { display: grid; gap: 12px; }
+#clinicalFields { display: grid; gap: 12px; }
 #clinicalFields:empty { display: none; }
-.home-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 140px; padding: 18px; border-radius: 22px; background: linear-gradient(125deg,#493447,#252c50); border: 1px solid #ffffff25; color: var(--text); text-decoration: none; }
-.home-health { background: linear-gradient(125deg,#28454c,#242b46); }
-.home-card strong, .home-card small { display: block; }
-.home-card strong { font-size: 32px; }
-.home-card small { margin-top: 6px; color: #dedced; }
-.home-card img { width: 33%; height: 92px; object-fit: contain; }
-.home-back { display: inline-flex; align-items: center; min-height: 42px; padding: 0 12px; border-radius: 14px; background: var(--surface); color: var(--gold); text-decoration: none; }
-main.health-page { height: auto; min-height: 100vh; }
 .clinical-table { overflow: auto; max-height: 16rem; }
 .clinical-table table { width: 100%; font-size: 14px; text-align: left; }
 #clinicalMetric { max-width: 100%; }
@@ -191,34 +167,33 @@ main.health-page { height: auto; min-height: 100vh; }
 }
 #medFields { display: grid; gap: 12px; }
 #medFields[hidden], #medPanel[hidden] { display: none; }
-.health-sheet .health-views { grid-template-columns: repeat(3,minmax(0,1fr)); }
 
 /* ---------- Costo-beneficio del tratamiento ---------- */
 .treatment-card[open] { display: grid; gap: 10px; }
 #treatmentBody:not([hidden]) { display: grid; gap: 10px; }
 .treatment-card h3 { margin: 6px 0 0; font-size: 16px; }
 .t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.t-grid > div { background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 16px; padding: 12px; display: grid; gap: 2px; }
+.t-grid > div { background: var(--relleno); border: 1px solid var(--linea); border-radius: 16px; padding: 12px; display: grid; gap: 2px; }
 .t-grid small, .t-grid span { color: var(--muted); font-size: 13px; }
-.t-grid > div > b { font-size: 22px; font-weight: 600; color: var(--gold); }
+.t-grid > div > b { font-size: 22px; font-weight: 600; color: var(--marca); }
 .t-grid span b { color: var(--text); font-weight: 600; }
 .t-table { overflow-x: auto; }
 .t-table table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-.t-table th, .t-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #ffffff14; vertical-align: top; }
+.t-table th, .t-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--linea); vertical-align: top; }
 .t-table thead th { color: var(--muted); font-weight: 500; font-size: 12.5px; }
 .t-table tbody th { font-weight: 600; white-space: nowrap; }
 .t-kv tbody th { white-space: normal; width: 42%; color: var(--muted); font-weight: 500; }
 .t-kv td { font-weight: 500; }
 .t-grid span { display: block; }
 .t-proj { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.t-proj li { background: #ffffff0a; border: 1px solid #ffffff14; border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; }
+.t-proj li { background: var(--relleno); border: 1px solid var(--linea); border-radius: 14px; padding: 10px 12px; display: grid; gap: 6px; }
 .t-proj strong { font-size: 14.5px; font-weight: 600; }
 .t-proj-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .t-proj-vals small { display: block; color: var(--muted); font-size: 11.5px; }
-.t-proj-vals b { font-size: 15px; font-weight: 600; color: var(--gold); }
+.t-proj-vals b { font-size: 15px; font-weight: 600; color: var(--marca); }
 .t-prices { display: grid; gap: 8px; }
 .t-prices summary { color: var(--muted); font-size: 14px; cursor: pointer; }
-.t-prices input { width: 100%; min-width: 84px; background: var(--bg); color: var(--text); border: 1px solid #ffffff14; border-radius: 10px; padding: 6px 8px; font: inherit; }
+.t-prices input { width: 100%; min-width: 84px; background: var(--bg); color: var(--text); border: 1px solid var(--linea); border-radius: 10px; padding: 6px 8px; font: inherit; }
 
 .report-box { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: #fff; color: #1d1d27; }
 .report-box[hidden] { display: none; }
@@ -259,4 +234,4 @@ body.report-open { overflow: hidden; }
 }
 
 .health-complete { display: block; margin-top: 6px; font-size: 13.5px; text-align: left; }
-.health-complete[aria-pressed="true"] { color: var(--gold); font-weight: 600; }
+.health-complete[aria-pressed="true"] { color: var(--marca); font-weight: 600; }

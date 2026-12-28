@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, (calculos) => {
   'use strict';
 
-  const { fechasEntre, sumarDias, diferenciaDias } = calculos;
+  const { fechasEntre, sumarDias, diferenciaDias, medida: leerMedida } = calculos;
   const APLICACION = 'Toma o aplicación';
   const nombre = (e) => (e.kind === 'wegovy' ? 'Wegovy' : e.drug);
   // Los registros antiguos de Wegovy no tienen acción y siempre fueron aplicaciones.
@@ -28,7 +28,7 @@
     return fechasEntre(sumarDias(hasta, 1 - dias), hasta).map((fecha) => {
       const delDia = porDia.get(fecha) || [];
       const valores = (kind, medida) => delDia.filter((e) => e.kind === kind)
-        .map((e) => e.measures?.[medida]).filter((v) => v !== undefined && v !== '' && Number.isFinite(Number(v))).map(Number);
+        .map((e) => leerMedida(e, medida)).filter((v) => v !== undefined && v !== '' && Number.isFinite(Number(v))).map(Number);
       const maximo = (kind, medida) => { const xs = valores(kind, medida); return xs.length ? Math.max(...xs) : null; };
       const ultima = dosis.filter((e) => e.date <= fecha).at(-1);
       const hoy = dosis.filter((e) => e.date === fecha).at(-1);
