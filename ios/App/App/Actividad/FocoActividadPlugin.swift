@@ -1,7 +1,8 @@
 import Capacitor
 import Foundation
 
-/// Puente mínimo entre la pantalla de Foco y el iPhone: pasos de Apple Salud y respaldos. Todo de solo lectura.
+/// Puente mínimo entre la pantalla de Foco y el iPhone: pasos de Apple Salud, respaldos
+/// y la IA del dispositivo para «Mi día». Nada de esto guarda datos.
 /// Solo atiende a la página que viene dentro de la app; una página remota recibe un error.
 @objc(FocoActividadPlugin)
 final class FocoActividadPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -11,7 +12,9 @@ final class FocoActividadPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "estado", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "conectar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pasosDiarios", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "respaldo", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "respaldo", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "estadoIA", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clasificar", returnType: CAPPluginReturnPromise)
     ]
 
     private let proveedor: ActivityProvider = {
@@ -30,6 +33,19 @@ final class FocoActividadPlugin: CAPPlugin, CAPBridgedPlugin {
         atender(call) { proveedor in
             try await proveedor.conectar()
             return [:]
+        }
+    }
+
+    @objc func estadoIA(_ call: CAPPluginCall) {
+        atender(call) { _ in ["estado": InterpreteRelato.estado()] }
+    }
+
+    /// Una frase de «Mi día» que las reglas no entendieron. El texto no sale del iPhone.
+    @objc func clasificar(_ call: CAPPluginCall) {
+        let frase = String((call.getString("frase") ?? "").prefix(300))
+        atender(call) { _ in
+            let m = try await InterpreteRelato.clasificar(frase)
+            return ["medida": m.medida, "zona": m.zona, "nivel": m.nivel]
         }
     }
 

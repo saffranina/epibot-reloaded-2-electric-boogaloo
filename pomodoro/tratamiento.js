@@ -786,6 +786,8 @@
     // Datos de salud registrados en el mismo período (desde el inicio del tratamiento).
     page.append(el('h2', 'Resumen de mis registros de salud'),
       el('p', 'Del ' + fmtDate(data.start) + ' al ' + fmtDate(data.day) + ' · ' + health.count + ' registros. Los promedios usan solo los días con registro; "últimas 4 semanas" desde el ' + fmtDate(health.recentFrom) + '.', 'report-note'));
+    const estimated = last.entries.filter((e) => e.estimado && e.date >= data.start && e.date <= data.day).length;
+    if (estimated) page.append(el('p', estimated + (estimated === 1 ? ' registro tiene valores estimados' : ' registros tienen valores estimados') + ' por la app a partir de palabras de su diario (por ejemplo, «mucho» = 8) y revisados por ella; no son números que haya dicho. En el anexo figuran como «Estimado del texto».', 'report-note'));
     if (health.rows.length) page.append(table(['Dato', 'Días con registro', 'Promedio', 'Últimas 4 semanas', 'Rango', 'Último'], health.rows));
     else page.append(el('p', 'No hay mediciones numéricas registradas en este período.', 'report-note'));
     for (const [titleText, rows] of [['Reacciones anotadas en las aplicaciones', health.reactions], ['Otra medicación', health.meds],

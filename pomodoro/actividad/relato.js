@@ -80,7 +80,7 @@
   const FICHAS = new RegExp([
     '(?<ajeno>\\bles? ' + VERBO + '\\b)',
     '(?<menstrual>\\bdolor(?:es)? (?:menstrual(?:es)?|de (?:regla|ovarios?|menstruacion)))',
-    '(?<vago>\\bno (?:me )?' + VERBO + ' (?:tanto|mucho|demasiado|casi)|\\bno (?:tengo|tuve|siento) (?:tanto|mucho|demasiado) dolor)',
+    '(?<vago>\\bcasi no (?:me )?' + VERBO + '|\\bno (?:me )?' + VERBO + ' (?:tanto|mucho|demasiado|casi)|\\bno (?:tengo|tuve|siento) (?:tanto|mucho|demasiado) dolor)',
     '(?<niega>\\bno (?:me )?(?:ha )?' + VERBO + '\\b|\\bno (?:tengo|tuve|hay|hubo|siento|senti) (?:nada de |ningun |mas )?(?:dolor|molestia)(?:es|s)?\\b|\\b(?:sin|cero|0|nada de|ningun) (?:dolor|molestia)(?:es|s)?\\b)',
     '(?<verbo>\\b' + VERBO + '\\b)',
     '(?<nombre>\\b(?:dolor|molestia)(?:es|s)?\\b)',
@@ -188,7 +188,7 @@
   }
 
   function leerHambre(f) {
-    if (/\bno (?:tengo|tuve|siento|senti) (?:nada de )?hambre\b|\b(?:sin|cero|0|nada de) hambre\b/.test(f)) return [{ tipo: 'hambre', valor: 0 }];
+    if (/(?<!\bcasi )\bno (?:tengo|tuve|siento|senti) (?:nada de )?hambre\b|\b(?:sin|cero|0|nada de) hambre\b/.test(f)) return [{ tipo: 'hambre', valor: 0 }];
     const m = f.match(new RegExp('\\bhambre\\b((?:(?!\\b(?:duelen?|dolor|camine|dormi|tome|bebi|bristol)\\b)[^.,]){0,20}?)' + N + UNIDAD));
     if (m) { const v = valor(m[2]); return [{ tipo: 'hambre', valor: Number.isInteger(v) && v <= 10 ? v : null }]; }
     return /\b(?:tengo|tuve|mucha|poca|bastante|con|senti|siento)(?: \w+)? hambre\b/.test(f) ? [{ tipo: 'hambre', valor: null }] : [];
@@ -221,5 +221,102 @@
     return { datos: todos, avisos };
   }
 
-  return { entender, normalizar };
+  /* ---------- De palabras a escala ---------- */
+
+  // La tabla acordada con Deb. El orden importa: gana la primera que aparece.
+  const GRADOS = [
+    ['maximo', 10, /\b(muchisim[oa]s?|insoportable|terrible|tremend[oa]s?|horrible|fatal|no (?:doy|daba|aguanto|aguantaba|puedo|podia) mas|matando)\b/],
+    ['apenas', 1, /\b(casi nada|casi no|casi sin|apenas)\b/],
+    ['poco', 3, /\bno\b.{0,18}\b(much[oa]s?|muy|tant[oa]s?|tan|demasiad[oa])\b|\b(un poco|un poquito|poquit[oa]|leves?|ligeramente|poc[oa]s?)\b/],
+    ['nada', 0, /\b(no|sin|nada|ni|ningun[oa]?|cero)\b/],
+    ['mucho', 8, /\b(much[oa]s?|muy|fuertes?|intens[oa]s?|todo el dia|re|super|un monton)\b/],
+    ['bastante', 7, /\bbastantes?\b/],
+    ['moderado', 5, /\b(algo|mas o menos|moderad[oa]s?|regular|medio)\b/],
+  ];
+  const VALOR = Object.fromEntries(GRADOS.map(([n, v]) => [n, v]));
+  const grado = (t) => GRADOS.find(([, , r]) => r.test(t.replace(/\b(?:pero )?nada grave\b/g, '')))?.[0] ?? null;
+
+  // Cada estado va a una medida del diario. `inverso`: «bastante triste» es ánimo 3, no 7.
+  const ESTADOS = {
+    hambre: ['apetito', 'Hambre física'], pensarEnComida: ['apetito', 'Pensamientos sobre comida (food noise)'], antojos: ['apetito', 'Antojos'],
+    nauseas: ['digestivo', 'Náuseas'], colicos: ['digestivo', 'Cólicos'], urgencia: ['digestivo', 'Urgencia'], reflujo: ['digestivo', 'Reflujo nocturno'], gases: ['digestivo', 'Distensión y gases'],
+    somnolencia: ['cognicion', 'Somnolencia'], nieblaMental: ['cognicion', 'Niebla mental'],
+    alegria: ['cognicion', 'Ánimo'], tristeza: ['cognicion', 'Ánimo', true], energia: ['cognicion', 'Energía física'], cansancio: ['cognicion', 'Energía física', true],
+    concentracion: ['cognicion', 'Concentración'], desconcentracion: ['cognicion', 'Concentración', true], motivacion: ['cognicion', 'Motivación'], desgano: ['cognicion', 'Motivación', true],
+  };
+  // [estado, expresión, grado que ya trae la frase]. Lo que reconoce se quita antes de buscar el grado: el «sin» de «sin energía» no es «nada».
+  const PISTAS = [
+    ['cansancio', /\b(?:sin|no (?:tengo|tuve|tenia)|cero) (?:nada de |mucha )?(?:energias?|fuerzas?|pilas)\b/, 'mucho'], ['cansancio', /\bno (?:doy|daba) mas(?: del? (?:cansancio|sueno))?\b/, 'maximo'],
+    ['cansancio', /\b(?:cansad[oa]|cansancio|fatigad[oa]|fatiga|sin aire)\b/], ['cansancio', /\b(?:agotad[oa]|exhaust[oa]|fundid[oa]|reventad[oa])\b/, 'mucho'],
+    ['desgano', /\b(?:sin|no (?:tengo|tuve|tenia)|cero) (?:muchas )?(?:ganas|motivacion)\b(?! de comer)/, 'mucho'], ['desgano', /\b(?:desganad[oa]|desmotivad[oa]|apatic[oa])\b/, 'mucho'],
+    ['desconcentracion', /\bno (?:me )?(?:pude|podia|puedo|logre|lograba)? ?(?:concentrar(?:me)?|concentre|concentraba)\b/, 'mucho'], ['desconcentracion', /\b(?:dispers[oa]|distraid[oa])\b/],
+    ['nieblaMental', /\b(?:niebla mental|(?:cabeza|mente) (?:\w+ )?(?:nublada|embotada|confusa|en las nubes)|confundida|embotada)\b/],
+    ['pensarEnComida', /\b(?:food noise|(?:pens\w+|obsesionada) (?:todo el (?:dia|tiempo) )?(?:en|con) (?:la )?comida)\b/], ['antojos', /\bantojos?\b/], ['hambre', /\bhambre\b/],
+    ['nauseas', /\b(?:nauseas?|ganas de vomitar)\b/], ['colicos', /\b(?:colicos?|retorcijon(?:es)?)\b/], ['urgencia', /\b(?:urgencia|corriendo al bano)\b/],
+    ['reflujo', /\b(?:reflujo|acidez)\b/], ['gases', /\b(?:gases|hinchad[oa]|hinchazon|distension)\b/], ['somnolencia', /\b(?:somnolient[oa]|somnolencia|(?:tengo|tuve|tenia|con) (?:\w+ )?sueno)\b/],
+    ['tristeza', /\b(?:triste|tristeza|bajon|angustiad[oa]|angustia|deprimid[oa]|desanimad[oa]|llore|llorando)\b/], ['alegria', /\b(?:content[oa]|feliz|alegre|buen animo|buen humor)\b/],
+    ['energia', /\b(?:energica|energias?|pilas)\b/], ['motivacion', /\b(?:motivad[oa]|motivacion)\b/], ['concentracion', /\b(?:concentrad[oa]|concentre|me pude concentrar)\b/],
+  ];
+  const AJENO = /\ba mi (?!me\b)\w+|\b(?:mi (?:mama|papa|madre|padre|hij[oa]|herman[oa]|pareja|novi[oa]|marido|espos[oa]|amig[oa]|jef[ea]|gat[oa]|perr[oa]|abuel[oa])|les? (?:duele|dolio))\b/;
+
+  function convertir(estado, nivel) {
+    const [kind, medida, inverso] = ESTADOS[estado], v = nivel ? VALOR[nivel] : null;
+    // «No estuve triste» no dice cuánto ánimo hubo: no se deduce nada.
+    if (v === 0 && kind === 'cognicion' && !['somnolencia', 'nieblaMental'].includes(estado)) return null;
+    return { tipo: 'escala', kind, medida, valor: v === null ? null : inverso ? 10 - v : v };
+  }
+
+  // Lo que se entiende con números o por la tabla, más `dudas`: las frases que las reglas no entienden, para la IA del iPhone.
+  function escalizar(texto) {
+    const { datos, avisos } = entender(texto), { frases } = soloHoy(normalizar(texto)), dudas = [], hallados = new Map(), clausulas = [];
+    const plano = [...texto].map((c) => c.normalize('NFD')[0].toLowerCase()).join('');
+    const cita = (t) => { const c = t.trim(), i = plano.indexOf(c); return i < 0 ? c : [...texto].slice(i, i + c.length).join(''); };
+    for (const f of frases) {
+      if (AJENO.test(f)) continue;
+      for (const c of f.split(/,|\by (?!media)|\bpero\b|\baunque\b|(?=\bni\b)/).map((x) => x.trim()).filter((x) => /[a-z]{2}/.test(x))) clausulas.push(c);
+    }
+    const anotar = (estado, nivel, c) => {
+      if (estado === 'reflujo' && !/\bnoche\b/.test(c)) return; // el diario solo tiene reflujo nocturno
+      const d = convertir(estado, nivel);
+      if (!d) return;
+      const previo = hallados.get(d.medida);
+      // «Contenta a la mañana, triste a la noche»: dos valores distintos quedan para que ella elija.
+      if (previo) { if (previo.valor !== d.valor) previo.valor = null; return; }
+      hallados.set(d.medida, { ...d, estimado: true, cita: cita(c) });
+    };
+    for (const c of clausulas) {
+      let resto = c, algo = false;
+      for (const [estado, expresion, fijo] of PISTAS) {
+        if (!expresion.test(resto)) continue;
+        const sinPista = resto.replace(expresion, ' ');
+        algo = true;
+        // Con un número dicho («hambre 7») ya lo leyó `entender`.
+        if (!/[#\d]/.test(c)) anotar(estado, estado === 'desconcentracion' && /\bnada\b/.test(sinPista) ? 'maximo' : fijo ? (grado(sinPista) === 'maximo' ? 'maximo' : fijo) : grado(sinPista), c);
+        resto = sinPista;
+      }
+      if (!algo && !TEMA.test(c) && !/\bdorm|\bdespert/.test(c) && c.split(' ').length > 1) dudas.push(cita(c));
+    }
+    const sinNumero = new Set(datos.filter((d) => d.tipo === 'hambre').map(() => 'Hambre física'));
+    const salida = datos.map((d) => {
+      if (d.valor !== null || !['dolor', 'hambre'].includes(d.tipo)) return d;
+      if (d.tipo === 'hambre') return { ...d, ...(hallados.get('Hambre física')?.valor != null && { valor: hallados.get('Hambre física').valor, estimado: true, cita: hallados.get('Hambre física').cita }) };
+      const zona = d.zona && normalizar(d.zona).split(' ')[0], raiz = ZONAS.find(([, n]) => n === d.zona)?.[0];
+      const c = clausulas.find((x) => (raiz ? new RegExp('\\b(?:' + raiz + ')\\b').test(x) || x.includes(zona) : /\b(?:duele|dolio|dolia|dolor)/.test(x)));
+      const g = c && !/[#\d]/.test(c) ? grado(c) : null;
+      return g ? { ...d, valor: VALOR[g], estimado: true, cita: cita(c) } : d;
+    });
+    for (const d of hallados.values()) if (!sinNumero.has(d.medida)) salida.push(d);
+    return { datos: salida, avisos, dudas: dudas.slice(0, 12) };
+  }
+
+  // Lo que respondió la IA para una duda. El grado escrito manda; el de la IA solo se usa si no hay ninguna palabra.
+  function deLaIA({ cita, medida, zona, nivel }) {
+    const g = grado(normalizar(cita)) || (nivel in VALOR ? nivel : null);
+    if (medida === 'dolor') return { tipo: 'dolor', zona: leerDolor('me duele ' + normalizar(zona || ''))[0]?.zona || '', valor: g ? VALOR[g] : null, estimado: true, ia: true, cita };
+    if (!ESTADOS[medida] || (medida === 'reflujo' && !/\bnoche\b/i.test(cita))) return null;
+    const d = convertir(medida, g);
+    return d && { ...d, estimado: true, ia: true, cita };
+  }
+
+  return { entender, escalizar, deLaIA, normalizar };
 });

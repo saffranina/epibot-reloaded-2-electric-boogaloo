@@ -18,6 +18,7 @@
 		F0C0A0010000000000000002 /* FocoViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0A0010000000000000001 /* FocoViewController.swift */; };
 		F0C0A0020000000000000002 /* ProveedorHealthKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0A0020000000000000001 /* ProveedorHealthKit.swift */; };
 		F0C0A0030000000000000002 /* FocoActividadPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0A0030000000000000001 /* FocoActividadPlugin.swift */; };
+		F0C0A0190000000000000002 /* InterpreteRelato.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0A0190000000000000001 /* InterpreteRelato.swift */; };
 		F0C0A0040000000000000002 /* LectorIncremental.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0A0040000000000000001 /* LectorIncremental.swift */; };
 		F0C0A0050000000000000002 /* Actividad.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C0A0050000000000000001 /* Actividad.swift */; };
 /* End PBXBuildFile section */
@@ -36,6 +37,7 @@
 		F0C0A0010000000000000001 /* FocoViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocoViewController.swift; sourceTree = "<group>"; };
 		F0C0A0020000000000000001 /* ProveedorHealthKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProveedorHealthKit.swift; sourceTree = "<group>"; };
 		F0C0A0030000000000000001 /* FocoActividadPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocoActividadPlugin.swift; sourceTree = "<group>"; };
+		F0C0A0190000000000000001 /* InterpreteRelato.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InterpreteRelato.swift; path = ../Relato/InterpreteRelato.swift; sourceTree = "<group>"; };
 		F0C0A0040000000000000001 /* LectorIncremental.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LectorIncremental.swift; sourceTree = "<group>"; };
 		F0C0A0050000000000000001 /* Actividad.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Actividad.swift; sourceTree = "<group>"; };
 		F0C0A0060000000000000001 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
@@ -94,6 +96,7 @@
 				F0C0B0020000000000000001 /* Nucleo */,
 				F0C0A0020000000000000001 /* ProveedorHealthKit.swift */,
 				F0C0A0030000000000000001 /* FocoActividadPlugin.swift */,
+				F0C0A0190000000000000001 /* InterpreteRelato.swift */,
 				F0C0A0040000000000000001 /* LectorIncremental.swift */,
 			);
 			path = Actividad;
@@ -212,6 +215,7 @@
 				F0C0A0010000000000000002 /* FocoViewController.swift in Sources */,
 				F0C0A0020000000000000002 /* ProveedorHealthKit.swift in Sources */,
 				F0C0A0030000000000000002 /* FocoActividadPlugin.swift in Sources */,
+				F0C0A0190000000000000002 /* InterpreteRelato.swift in Sources */,
 				F0C0A0040000000000000002 /* LectorIncremental.swift in Sources */,
 				F0C0A0050000000000000002 /* Actividad.swift in Sources */,
 			);

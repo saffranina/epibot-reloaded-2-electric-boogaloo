@@ -530,6 +530,9 @@ dialog .ctrl.suave { background: var(--bg); }
 .relato-datos li { display: grid; grid-template-columns: minmax(0, 1fr) 66px 46px 44px; align-items: center; gap: 6px; padding: 7px 0; }
 .relato-datos li + li { border-top: 1px solid var(--linea); }
 .relato-datos small { display: block; color: var(--muted); font-size: 12.5px; }
+.relato-datos small.cita { font-style: italic; overflow-wrap: anywhere; }
+.relato-ia { color: var(--muted); font-size: 14.5px; }
+.relato-diario[hidden] { display: none !important; }
 .relato-datos small.falta { color: var(--marca); font-weight: 600; }
 .relato-datos input { padding: 8px; background: var(--surface); }
 .relato-datos input.numero { text-align: right; }

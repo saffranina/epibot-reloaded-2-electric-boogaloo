@@ -569,6 +569,11 @@
     if (pantalla === 'diario' && !allDates) selectedDay = dateField.value;
     if (filter.value && filter.value !== kind) filter.value = '';
     refresh('Registro guardado.');
+    // Solo se ofrece leer lo que se agregó, para no repetir lo ya anotado.
+    if (kind === 'diario') {
+      const nuevoTexto = note.value.trim(), previo = editing?.note || '';
+      if (nuevoTexto !== previo) window.FocoContar?.ofrecerDiario(previo && nuevoTexto.startsWith(previo) ? nuevoTexto.slice(previo.length) : nuevoTexto, dateField.value);
+    }
   });
 
   $('#healthDelete').addEventListener('click', () => {
