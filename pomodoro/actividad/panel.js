@@ -408,13 +408,14 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     return 'listo';
   }
+  const AVISO = 'foco.aviso';
   const respaldoEstado = $('#respaldoEstado');
   $('#respaldoCrear').addEventListener('click', async () => {
     const r = B.crear(localStorage, new Date().toISOString());
-    if (!r.registros.length) { respaldoEstado.textContent = 'Todavía no hay registros para respaldar.'; return; }
+    if (!r.registros.length && !Object.keys(r.foco).some((k) => k !== 'tasks' || r.foco.tasks?.length)) { respaldoEstado.textContent = 'Todavía no hay registros para respaldar.'; return; }
     const res = await entregar(new Blob([JSON.stringify(r, null, 1)], { type: 'application/json' }), 'foco-respaldo-' + todayKey() + '.json');
     respaldoEstado.textContent = res === 'cancelado' ? 'Respaldo cancelado.' : res === 'error' ? 'No se pudo abrir el menú Compartir. Inténtalo de nuevo.'
-      : 'Respaldo con ' + nf.format(r.registros.length) + ' registros.' + (r.omitidos ? ' ' + r.omitidos + ' estaban dañados y no se incluyeron.' : '');
+      : 'Respaldo listo: ' + nf.format(r.registros.length) + ' registros de salud, tus pomodoros y tus tareas.' + (r.omitidos ? ' ' + r.omitidos + ' estaban dañados y van aparte en el archivo.' : '');
   });
   $('#respaldoElegir').addEventListener('click', () => $('#respaldoArchivo').click());
   $('#respaldoArchivo').addEventListener('change', async (e) => {
@@ -423,11 +424,26 @@
     try {
       if (archivo.size > 50e6) throw new Error('El archivo es demasiado grande para ser un respaldo de Foco.');
       const plan = B.planificar(localStorage, B.leer(await archivo.text()));
-      const ya = plan.iguales + plan.distintos;
-      if (!plan.nuevos.length) { respaldoEstado.textContent = 'No falta nada: los ' + ya + ' registros del respaldo ya están aquí.'; return; }
-      if (!confirm('Se van a agregar ' + plan.nuevos.length + ' registros.' + (ya ? ' ' + ya + ' ya existen y quedan como están.' : '') + ' ¿Continuar?')) { respaldoEstado.textContent = 'No se cambió nada.'; return; }
-      const agregados = B.restaurar(localStorage, plan);
-      respaldoEstado.textContent = 'Se agregaron ' + agregados + ' registros.';
+      const ya = plan.iguales + plan.distintos, f = plan.foco, partes = [];
+      const sumar = (n, uno, varios) => { if (n) partes.push(nf.format(n) + ' ' + (n === 1 ? uno : varios)); };
+      sumar(plan.nuevos.length, 'registro de salud', 'registros de salud');
+      sumar(f.pomodoros, 'pomodoro', 'pomodoros'); sumar(f.tareas, 'tarea', 'tareas'); sumar(f.notas, 'nota', 'notas');
+      if (f.ajustes) partes.push('tus ajustes');
+      if (f.precios) partes.push('tus precios');
+      const perdidos = plan.danados + f.invalidos;
+      const aparte = perdidos ? ' ' + nf.format(perdidos) + (perdidos === 1 ? ' dato estaba dañado' : ' datos estaban dañados') + ' en el archivo y no pasa' + (perdidos === 1 ? '' : 'n') + '.' : '';
+      if (!partes.length && !f.pares.length) { respaldoEstado.textContent = 'No falta nada: todo lo del respaldo ya está aquí.' + aparte; return; }
+      const lista = partes.join(', ');
+      if (!confirm('Se van a agregar: ' + (lista || 'la tarea en curso') + '.' + (ya ? ' ' + nf.format(ya) + ' registros ya existen y quedan como están.' : '') + aparte + ' ¿Continuar?')) { respaldoEstado.textContent = 'No se cambió nada.'; return; }
+      B.restaurar(localStorage, plan);
+      const listo = 'Se agregaron: ' + (lista || 'la tarea en curso') + '.' + aparte;
+      if (f.pares.length) {
+        // app.js tiene tareas y pomodoros en memoria: se recarga ya, antes de que los vuelva a escribir.
+        try { sessionStorage.setItem(AVISO, listo); } catch { /* solo se pierde el aviso */ }
+        location.reload();
+        return;
+      }
+      respaldoEstado.textContent = listo;
       window.dispatchEvent(new StorageEvent('storage', { key: null })); // que Mi salud vuelva a leer
     } catch (error) {
       respaldoEstado.textContent = error.name === 'QuotaExceededError' ? 'No hay espacio suficiente. No se cambió nada.' : error.message;
@@ -445,4 +461,14 @@
   }
   mostrarEstadoSalud();
   cargarImportado();
+  const aviso = sessionStorage.getItem(AVISO);
+  if (aviso) {
+    sessionStorage.removeItem(AVISO);
+    // Después de cargar todo: salud.js cierra las ventanas abiertas al arrancar.
+    window.addEventListener('load', () => {
+      abrirIntegraciones();
+      respaldoEstado.textContent = aviso;
+      respaldoEstado.scrollIntoView({ block: 'center' });
+    });
+  }
 })();

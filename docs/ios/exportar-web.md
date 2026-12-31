@@ -30,8 +30,9 @@ Es el mismo respaldo de `pomodoro/actividad/respaldo.js` (`foco-salud`, versión
 
 ## Para importarlo
 
-- **La salud ya se importa hoy** con el botón «Restaurar respaldo» de la app (`#respaldoElegir`). `FocoRespaldo.leer` ignora los campos que no conoce. Es repetible y nunca pisa un registro existente.
-- **Falta** restaurar `foco`. Sugerencia: agregar solo lo que no exista (tareas y notas por `id`, `history` por fecha), no pisar nada, validar antes de escribir y recargar la página al final, porque `app.js` guarda estas claves en memoria.
-- Si `danados` no está vacío, avisar cuántos son.
+- Botón **Restaurar respaldo** de la app (`#respaldoElegir`): trae salud, caminatas y `foco`. Es repetible y nunca pisa lo que ya existe.
+- `foco`: une los pomodoros por fecha, agrega tareas y notas por `id`, y toma ajustes y precios solo si la app no tiene propios. Valida todo antes de escribir y recarga la página al final.
+- «Guardar respaldo» de la app ahora genera este mismo formato.
+- Si `danados` no está vacío, la app avisa cuántos son.
 
 Probado en Chromium con datos sintéticos: descarga, menú Compartir simulado, registro dañado, e importación en la app nueva comparando los registros uno por uno. No probado en Safari ni en un iPhone.

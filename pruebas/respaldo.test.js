@@ -93,3 +93,51 @@ test('la lista de tipos del respaldo coincide con la de salud.js', () => {
   assert.ok(tipos.length > 15);
   assert.deepEqual([...B.TIPOS].sort(), tipos.sort());
 });
+
+/* ---------- Pomodoros, tareas, notas, ajustes y precios ---------- */
+
+const P = (time, task = 'Informe') => ({ mode: 'focus', minutes: 25, task, taskId: 't1', time });
+const T = (id, extra) => ({ id, title: 'Tarea ' + id, est: 2, done: 1, completed: false, ...extra });
+const PRECIOS = { date: '2026-12-17', Wegovy: { 0.25: { normal: 100 } }, Mounjaro: {} };
+const FOCO = {
+  history: j({ '2026-01-01': [P('09:00'), P('09:00'), P('10:00')] }), tasks: j([T('t1'), T('t2', { completed: true })]), currentTask: j('t1'),
+  notes: j([{ id: 'n1', text: 'Llamar', time: '09:10' }]), settings: j({ focus: 50, buddy: 'rojo' }), 'foco.precios.v1': j(PRECIOS),
+};
+const PROPIO = { deviceId: j('x'), pushOn: 'true', state: j({ mode: 'focus' }) };
+const pasar = (destino, origen) => { const plan = B.planificar(destino, B.leer(j(B.crear(new Almacen(origen), 'x')))); B.restaurar(destino, plan); return plan; };
+
+test('pasa todo a una app vacía, y nada propio del otro dispositivo', () => {
+  const destino = new Almacen({ tasks: '[]' }), plan = pasar(destino, { ...DATOS, ...FOCO, ...PROPIO });
+  assert.deepEqual(destino.copia(), { ...DATOS, ...FOCO });
+  assert.deepEqual([plan.nuevos.length, plan.foco.pomodoros, plan.foco.tareas, plan.foco.notas, plan.foco.ajustes, plan.foco.precios], [5, 3, 2, 1, true, true]);
+});
+
+test('pasar todo otra vez no repite nada', () => {
+  const destino = new Almacen({ ...DATOS, ...FOCO }), antes = destino.copia(), plan = pasar(destino, { ...DATOS, ...FOCO });
+  assert.deepEqual(plan.foco.pares, []);
+  assert.deepEqual(destino.copia(), antes);
+});
+
+test('junta con lo que ya había en la app sin pisarlo', () => {
+  const destino = new Almacen({
+    history: j({ '2026-01-01': [P('09:00'), P('15:00', 'Otra')], '2026-01-02': [P('08:00')] }), tasks: j([T('t1', { title: 'Editada', done: 9 }), T('t9')]),
+    currentTask: j('t9'), settings: j({ focus: 30 }), 'foco.precios.v1': j({ ...PRECIOS, date: 'mía' }),
+  });
+  pasar(destino, FOCO);
+  const v = (k) => JSON.parse(destino.getItem(k));
+  assert.deepEqual(v('history')['2026-01-01'].map((p) => p.time), ['09:00', '09:00', '10:00', '15:00']);
+  assert.equal(v('history')['2026-01-02'].length, 1);
+  assert.deepEqual(v('tasks').map((t) => t.title), ['Editada', 'Tarea t9', 'Tarea t2']);
+  assert.equal(v('currentTask'), 't9');
+  assert.deepEqual(v('settings'), { focus: 30 });
+  assert.equal(v('foco.precios.v1').date, 'mía');
+});
+
+test('lo que no tiene la forma esperada no entra, y se cuenta', () => {
+  const plan = B.planificar(new Almacen(), B.leer(j({ formato: 'foco-salud', version: 1, registros: [], danados: [{ clave: 'a', texto: '{' }], foco: {
+    history: { ayer: [P('1')], '2026-01-01': [P('09:00'), { mode: 'focus', minutes: 'x' }] }, tasks: [T('t1'), { id: 1 }, null], notes: 'no', settings: { focus: 9999, raro: 1, sound: false }, 'foco.precios.v1': {}, deviceId: 'x',
+  } })));
+  assert.deepEqual([plan.foco.pomodoros, plan.foco.tareas, plan.foco.invalidos, plan.danados, plan.foco.precios], [1, 1, 4, 1, false]);
+  assert.deepEqual(JSON.parse(plan.foco.pares.find(([k]) => k === 'settings')[1]), { sound: false });
+  assert.deepEqual(plan.foco.pares.map(([k]) => k).sort(), ['history', 'settings', 'tasks']);
+});
