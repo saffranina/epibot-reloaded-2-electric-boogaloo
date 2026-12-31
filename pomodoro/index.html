@@ -96,23 +96,39 @@
           <div><strong id="saludo"></strong><p id="saludoTexto"></p></div>
           <img id="saludoImg" src="img/duo-cafe.webp" alt="">
         </div>
-        <a id="resumenPendiente" class="resumen-pendiente" href="#caminar" hidden></a>
         <button type="button" id="relatoBtn" class="ctrl primary ancho" aria-haspopup="dialog">Contar cómo estoy</button>
-        <button type="button" id="registrarBtn" class="ctrl suave ancho" aria-haspopup="dialog">+ Registrar</button>
-        <a class="resumen-caminar" href="#caminar" aria-label="Ver Caminar">
-          <h2>Caminar</h2>
-          <div class="resumen-cifras">
-            <div><b id="resumenPasos">—</b><small id="resumenPasosNota">pasos hasta ahora</small></div>
-            <div><strong id="resumenDolor">Sin registrar</strong><small>dolor de hoy</small></div>
-          </div>
-          <ol id="resumenBarras" class="resumen-barras"></ol>
-        </a>
-        <nav class="resumen-lista" aria-label="Datos de hoy">
-          <a href="#peso"><span>Último peso</span><b id="resumenPeso">—</b></a>
-          <a href="#peso-medicacion"><span>Última dosis</span><b id="resumenDosis">—</b></a>
+        <div class="resumen-acciones">
+          <button type="button" id="registrarBtn" class="ctrl suave" aria-haspopup="dialog">+ Registrar</button>
+          <button type="button" id="informesBtn" class="ctrl suave" aria-haspopup="dialog">Informe médico</button>
+        </div>
+        <a id="resumenPendiente" class="resumen-pendiente" href="#caminar" hidden></a>
+
+        <h2 class="resumen-titulo">Hoy</h2>
+        <nav class="resumen-hoy" aria-label="Datos de hoy">
+          <a href="#caminar"><span>Pasos</span><b id="resumenPasos">—</b></a>
+          <a href="#caminar"><span>Dolor</span><b id="resumenDolor">—</b></a>
           <a href="#diario"><span>Sueño</span><b id="resumenSueno">—</b></a>
           <a href="#diario"><span>Agua</span><b id="resumenAgua">—</b></a>
+          <a href="#peso"><span>Último peso</span><b id="resumenPeso">—</b></a>
+          <a href="#peso-medicacion"><span>Última dosis</span><b id="resumenDosis">—</b></a>
         </nav>
+
+        <h2 class="resumen-titulo">Evolución</h2>
+        <div class="health-views" id="evoRango" role="group" aria-label="Período de las gráficas">
+          <button type="button" data-dias="7" aria-pressed="false">7 días</button>
+          <button type="button" data-dias="30" aria-pressed="true">30 días</button>
+          <button type="button" data-dias="90" aria-pressed="false">90 días</button>
+        </div>
+        <div id="evoPrincipales" class="evo-grilla"></div>
+        <details id="evoMas" open hidden>
+          <summary>Más mediciones</summary>
+          <div id="evoOtras" class="evo-grilla"></div>
+        </details>
+        <p class="health-caption">Toca una gráfica para ampliarla. Los días sin anotar quedan vacíos y no cuentan en las medias.</p>
+        <details id="evoNumeros" hidden>
+          <summary>Ver los números</summary>
+          <div class="t-table"><table><tbody id="evoTabla"></tbody></table></div>
+        </details>
       </section>
 
       <section id="pDiario" class="pantalla" hidden>
@@ -296,7 +312,7 @@
               <tbody id="tCompare"></tbody>
             </table></div>
             <p class="health-caption">Dosis de mantenimiento; 1 pluma = 4 dosis semanales = 1 mes. Wegovy 2,4 mg: STEP 1, −14,9 % a 68 semanas. Mounjaro 5 y 10 mg: SURMOUNT-1, −15,0 % y −19,5 % a 72 semanas. En SURMOUNT-5, frente a frente: tirzepatida −20,2 % y semaglutida −13,7 %. Son promedios de los ensayos, no una predicción personal.</p>
-            <button type="button" class="ctrl primary small" id="tReportBtn">Resumen para el control</button>
+            <button type="button" class="ctrl primary small" id="tReportBtn">Informe para el médico</button>
           </div>
           <details class="t-prices">
             <summary>Precios de referencia (editables)</summary>
@@ -362,6 +378,17 @@
       <button type="submit" id="relatoSeguir" class="ctrl primary ancho">Revisar</button>
       <button type="button" id="relatoVolver" class="ctrl suave ancho" hidden>Volver a contar</button>
     </form>
+  </dialog>
+
+  <dialog id="informesDialog" class="hoja" aria-labelledby="informesTitulo">
+    <header class="sheet-top"><h2 id="informesTitulo" tabindex="-1" autofocus>Informes</h2>
+      <form method="dialog"><button class="icon-btn" aria-label="Cerrar">✕</button></form>
+    </header>
+    <div class="informes">
+      <button type="button" id="informeMedico" class="informe principal"><b>Informe para el médico</b><small>Resumen del tratamiento, peso, dosis, promedios, síntomas y «Mi día». Lo ves antes de guardarlo o compartirlo en PDF.</small></button>
+      <button type="button" id="clinicalPrint" class="informe"><b>Historial completo en PDF</b><small>Todos tus registros, uno por uno.</small></button>
+      <button type="button" id="healthExport" class="informe" disabled><b>Historial para planilla (.csv)</b><small>Para abrir en Excel, Numbers o Google Sheets.</small></button>
+    </div>
   </dialog>
 
   <dialog id="registrarDialog" class="hoja" aria-labelledby="registrarTitulo">
@@ -478,7 +505,7 @@
   <dialog id="integracionesDialog" class="stats-dialog" aria-labelledby="integracionesTitulo">
     <div class="sheet integraciones">
       <header class="sheet-top">
-        <h2 id="integracionesTitulo">Integraciones</h2>
+        <h2 id="integracionesTitulo">Salud y respaldo</h2>
         <form method="dialog"><button class="icon-btn" aria-label="Cerrar">✕</button></form>
       </header>
       <section class="chart-card">
@@ -492,10 +519,21 @@
         <button type="button" id="importadosEliminar" class="link-btn danger">Eliminar datos importados</button>
       </section>
       <section class="chart-card">
-        <h3>Importar el archivo de Salud</h3>
+        <h3>Respaldo de todos tus datos</h3>
+        <p class="health-caption">Lleva todo a otro dispositivo o a la app del iPhone: salud, caminatas, pomodoros, tareas, notas, ajustes y precios. Restaurar solo agrega lo que falta: nunca cambia lo que ya tienes. El archivo contiene datos de salud, guárdalo en un lugar privado.</p>
+        <div class="caminar-acciones">
+          <button type="button" id="respaldoCrear">Guardar respaldo</button>
+          <button type="button" id="respaldoElegir">Restaurar respaldo</button>
+        </div>
+        <!-- Los dos selectores aceptan ambos tipos, para que ningún archivo quede en gris. -->
+        <input type="file" id="respaldoArchivo" accept=".json,.zip,application/json,application/zip" hidden>
+        <p id="respaldoEstado" class="health-feedback" role="status"></p>
+      </section>
+      <section class="chart-card">
+        <h3>Importar pasos desde un ZIP de Apple Salud</h3>
         <p class="health-caption">En el iPhone: app Salud → tu foto → Exportar todos los datos de salud. Elige aquí el ZIP. Se lee en este dispositivo y no se envía a ningún lado.</p>
         <form id="importarForm" class="health-form">
-          <label>Archivo ZIP<input type="file" id="importarArchivo" accept=".zip,application/zip"></label>
+          <label>Archivo ZIP<input type="file" id="importarArchivo" accept=".json,.zip,application/json,application/zip"></label>
           <fieldset id="importarOpciones" class="importar-opciones">
             <legend>Qué importar</legend>
             <label class="check"><input type="checkbox" name="cat" value="pasos" checked> Pasos</label>
@@ -522,16 +560,6 @@
         </div>
         <p id="importarEstado" class="health-feedback" role="status"></p>
         <ul id="lotesLista" class="caminatas-lista"></ul>
-      </section>
-      <section class="chart-card">
-        <h3>Respaldo de todos tus datos</h3>
-        <p class="health-caption">Lleva todo a otro dispositivo o a la app del iPhone: salud, caminatas, pomodoros, tareas, notas, ajustes y precios. Restaurar solo agrega lo que falta: nunca cambia lo que ya tienes. El archivo contiene datos de salud, guárdalo en un lugar privado.</p>
-        <div class="caminar-acciones">
-          <button type="button" id="respaldoCrear">Guardar respaldo</button>
-          <button type="button" id="respaldoElegir">Restaurar respaldo</button>
-        </div>
-        <input type="file" id="respaldoArchivo" accept=".json,application/json" hidden>
-        <p id="respaldoEstado" class="health-feedback" role="status"></p>
       </section>
     </div>
   </dialog>
@@ -677,7 +705,8 @@
 
   <dialog id="settings" class="hoja">
     <form method="dialog" class="settings-form">
-      <h2>Ajustes</h2>
+      <!-- autofocus en el título: si no, el iPhone despliega solo la lista «Compañía». -->
+      <h2 tabindex="-1" autofocus>Ajustes</h2>
       <label>Compañía
         <select name="buddy">
           <option value="ambos">Los dos</option>
@@ -694,8 +723,6 @@
       <label class="check sub"><input type="checkbox" name="loud"> <span>Sonar aunque el iPhone esté en silencio<br><small>Pausa la música mientras suena</small></span></label>
       <label class="check"><input type="checkbox" name="keepAwake"> Mantener pantalla encendida</label>
       <button type="button" id="integracionesBtn" class="link-btn">Apple Salud y respaldo ›</button>
-      <button type="button" class="link-btn" id="healthExport" disabled>Exportar historial completo (.csv)</button>
-      <button type="button" class="link-btn" id="clinicalPrint">Exportar historial en PDF</button>
       <div class="notify-row">
         <button type="button" id="notifyBtn" class="link-btn">Activar notificaciones</button>
         <button type="button" id="testPushBtn" class="link-btn small-link" hidden>Probar notificación</button>
@@ -723,6 +750,7 @@
   <script src="actividad/zip.js"></script>
   <script src="actividad/xml-salud.js"></script>
   <script src="actividad/almacen-importado.js"></script>
+  <script src="actividad/evolucion.js"></script>
   <script src="actividad/resumen.js"></script>
   <script src="actividad/relato.js"></script>
   <script src="actividad/contar.js"></script>

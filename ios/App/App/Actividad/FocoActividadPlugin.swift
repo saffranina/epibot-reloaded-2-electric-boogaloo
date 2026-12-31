@@ -1,7 +1,7 @@
 import Capacitor
 import Foundation
 
-/// Puente mínimo entre la pantalla de Foco y Apple Salud: tres acciones, todas de solo lectura.
+/// Puente mínimo entre la pantalla de Foco y el iPhone: pasos de Apple Salud y respaldos. Todo de solo lectura.
 /// Solo atiende a la página que viene dentro de la app; una página remota recibe un error.
 @objc(FocoActividadPlugin)
 final class FocoActividadPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -10,7 +10,8 @@ final class FocoActividadPlugin: CAPPlugin, CAPBridgedPlugin {
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "estado", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "conectar", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "pasosDiarios", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "pasosDiarios", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "respaldo", returnType: CAPPluginReturnPromise)
     ]
 
     private let proveedor: ActivityProvider = {
@@ -29,6 +30,23 @@ final class FocoActividadPlugin: CAPPlugin, CAPBridgedPlugin {
         atender(call) { proveedor in
             try await proveedor.conectar()
             return [:]
+        }
+    }
+
+    /// El respaldo más nuevo que haya en la carpeta de Foco (Archivos → En mi iPhone → Foco), o vacío.
+    @objc func respaldo(_ call: CAPPluginCall) {
+        atender(call) { _ in
+            let claves: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
+            guard let carpeta = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+                  let archivos = try? FileManager.default.contentsOfDirectory(at: carpeta, includingPropertiesForKeys: Array(claves)) else { return [:] }
+            let fecha = { (u: URL) in (try? u.resourceValues(forKeys: claves).contentModificationDate) ?? .distantPast }
+            let candidatos = archivos.filter { url in
+                url.lastPathComponent.hasPrefix("foco-respaldo-") && url.pathExtension.lowercased() == "json"
+                    && ((try? url.resourceValues(forKeys: claves).fileSize) ?? .max) < 50_000_000
+            }
+            guard let elegido = candidatos.max(by: { fecha($0) < fecha($1) }),
+                  let texto = try? String(contentsOf: elegido, encoding: .utf8) else { return [:] }
+            return ["nombre": elegido.lastPathComponent, "texto": texto]
         }
     }
 

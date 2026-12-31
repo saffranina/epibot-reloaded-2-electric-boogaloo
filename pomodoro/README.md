@@ -21,8 +21,8 @@ Temporizador pomodoro instalable en el teléfono (PWA). No necesita Mac ni App S
 ## Mi salud
 
 Foco tiene cinco pestañas: **Resumen**, **Diario**, **Caminar**, **Peso** y **Foco**. Podés cambiar
-de una a otra sin detener el temporizador. El **engranaje** reúne los ajustes, Apple Salud, el respaldo y las
-exportaciones a CSV y PDF. Desde **Peso → Laboratorio** podés explorar la evolución de cada medición por fecha.
+de una a otra sin detener el temporizador. El **engranaje** reúne los ajustes, Apple Salud y el respaldo.
+El informe para el médico y las exportaciones a PDF y CSV están en **Resumen → Informe médico**. Desde **Peso → Laboratorio** podés explorar la evolución de cada medición por fecha.
 
 En **Diario**, elegí una fecha para anotar comidas, kcal, vasos de agua,
 cafés, pasos, sueño, presión arterial, peso, aplicaciones de Wegovy y cómo te sentiste.

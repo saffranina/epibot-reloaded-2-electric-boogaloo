@@ -145,6 +145,8 @@
     pintarComparacion(dolor);
     pintarCaminatas(caminatas);
     pintarDosis();
+    const hoy = todayKey();
+    window.FocoEvolucion.pintar((n) => ({ entradas, dolor, dias: pasosDe(C.fechasEntre(C.sumarDias(hoy, 1 - n), hoy)) }));
   }
 
   async function cargarImportado() {
@@ -272,12 +274,12 @@
   async function actualizar() {
     ocupar(true);
     avisar('Leyendo pasos…');
-    const { resultado, lectura } = await P.leer(proveedor, 7);
+    const { resultado, lectura } = await P.leer(proveedor, 90);
     let texto = P.MENSAJES[resultado];
     if (resultado === 'con-datos') {
       try {
         const r = R.guardarLectura(localStorage, lectura);
-        texto += r.sinDatos ? ' ' + r.sinDatos + (r.sinDatos === 1 ? ' día no tiene datos.' : ' días no tienen datos.') : '';
+        texto += ' ' + r.conDatos + (r.conDatos === 1 ? ' día' : ' días') + ' con pasos en los últimos 90.';
       } catch { texto = 'No se pudieron guardar los pasos. Tus datos anteriores siguen aquí.'; }
     }
     pintar();
@@ -418,9 +420,7 @@
       : 'Respaldo listo: ' + nf.format(r.registros.length) + ' registros de salud, tus pomodoros y tus tareas.' + (r.omitidos ? ' ' + r.omitidos + ' estaban dañados y van aparte en el archivo.' : '');
   });
   $('#respaldoElegir').addEventListener('click', () => $('#respaldoArchivo').click());
-  $('#respaldoArchivo').addEventListener('change', async (e) => {
-    const [archivo] = e.target.files;
-    if (!archivo) return;
+  async function restaurarArchivo(archivo) {
     try {
       if (archivo.size > 50e6) throw new Error('El archivo es demasiado grande para ser un respaldo de Foco.');
       const plan = B.planificar(localStorage, B.leer(await archivo.text()));
@@ -447,9 +447,20 @@
       window.dispatchEvent(new StorageEvent('storage', { key: null })); // que Mi salud vuelva a leer
     } catch (error) {
       respaldoEstado.textContent = error.name === 'QuotaExceededError' ? 'No hay espacio suficiente. No se cambió nada.' : error.message;
-    } finally {
-      e.target.value = '';
     }
+  }
+  $('#respaldoArchivo').addEventListener('change', async (e) => {
+    const [archivo] = e.target.files;
+    if (archivo) await restaurarArchivo(archivo);
+    e.target.value = '';
+  });
+  // Si el respaldo se elige en el selector del ZIP, se restaura igual.
+  $('#importarArchivo').addEventListener('change', async (e) => {
+    const [archivo] = e.target.files;
+    if (!archivo || !/\.json$/i.test(archivo.name)) return;
+    e.target.value = '';
+    respaldoEstado.scrollIntoView({ block: 'center' });
+    await restaurarArchivo(archivo);
   });
 
   /* ---------- Arranque ---------- */
@@ -461,6 +472,19 @@
   }
   mostrarEstadoSalud();
   cargarImportado();
+  // En la app: si hay un respaldo en la carpeta de Foco, lo ofrece una sola vez, sin pasar por el selector.
+  async function ofrecerRespaldo() {
+    const VISTO = 'foco.respaldoVisto';
+    try {
+      const { nombre, texto } = await window.Capacitor.Plugins.FocoActividad.respaldo();
+      if (!nombre) return;
+      const marca = nombre + ':' + texto.length;
+      if (localStorage.getItem(VISTO) === marca) return;
+      localStorage.setItem(VISTO, marca);
+      await restaurarArchivo(new File([texto], nombre, { type: 'application/json' }));
+    } catch { /* queda el botón «Restaurar respaldo» */ }
+  }
+  if (nativa && !sessionStorage.getItem(AVISO)) window.addEventListener('load', () => setTimeout(ofrecerRespaldo, 600));
   const aviso = sessionStorage.getItem(AVISO);
   if (aviso) {
     sessionStorage.removeItem(AVISO);

@@ -592,7 +592,7 @@
   }
 
   $('#healthExport').addEventListener('click', () => {
-    $('#settings').close();
+    informes.close();
     refresh();
     if ($('#healthExport').disabled) return;
     const rows = [['Fecha', 'Registro', 'Peso (kg)', 'Dosis aplicada (mg)', 'Lugar de aplicación', 'Nota',
@@ -778,7 +778,7 @@
   $('#basalForm').addEventListener('input', renderBasal);
   $('#basalForm').addEventListener('submit', e => e.preventDefault());
   $('#clinicalPrint').addEventListener('click', async () => {
-    $('#settings').close();
+    informes.close();
     const report = $('#clinicalReport'), title = document.createElement('h1');
     title.textContent = 'Historial de salud';
     report.replaceChildren(title);
@@ -800,7 +800,9 @@
   $('#healthDiaryBtn').addEventListener('click', () => showView(false));
   for (const [id, v] of [['#pesoTab', 'peso'], ['#medTab', 'medicacion'], ['#labTab', 'laboratorio']]) $(id).addEventListener('click', () => showPeso(v));
   $('#ajustesBtn').addEventListener('click', () => $('#settingsBtn').click());
-  const registrar = $('#registrarDialog');
+  const registrar = $('#registrarDialog'), informes = $('#informesDialog');
+  $('#informesBtn').addEventListener('click', () => informes.showModal());
+  $('#informeMedico').addEventListener('click', () => { informes.close(); $('#tReportBtn').click(); });
   $('#registrarBtn').addEventListener('click', () => registrar.showModal());
   $('#registrarCaminata').addEventListener('click', () => { registrar.close(); $('#caminataNueva').click(); });
   $('#medSummary').addEventListener('change', renderDay);
