@@ -214,11 +214,13 @@
 #treatmentReport th, #treatmentReport td { border: 1px solid #ccc; padding: 5px 7px; text-align: left; vertical-align: top; }
 #treatmentReport thead th { background: #f1eee6; }
 #treatmentReport table.totals tbody tr:nth-last-child(-n+2) td { font-weight: 600; }
+@media screen and (max-width: 600px) { #treatmentReport table { display: block; overflow-x: auto; } }
 #treatmentReport .report-chart { width: 100%; height: auto; display: block; }
 #treatmentReport .report-chart .grid { stroke: #e3e3e3; }
 #treatmentReport .report-chart .tick { fill: #555; font-size: 11px; }
 #treatmentReport .report-chart .curve { fill: none; stroke: #8a5a12; stroke-width: 2.5; stroke-linejoin: round; }
 #treatmentReport .report-chart .dot { fill: #8a5a12; stroke: #fff; stroke-width: 1.5; }
+#treatmentReport .report-chart .bar { fill: #8a5a12; }
 #treatmentReport .report-chart .dose-line { stroke: #6b6bb0; stroke-dasharray: 4 3; }
 #treatmentReport .report-chart .dose-label { fill: #4a4a8a; font-size: 11px; font-weight: 600; }
 #treatmentReport .report-refs { font-size: 12px; color: #333; padding-left: 18px; }

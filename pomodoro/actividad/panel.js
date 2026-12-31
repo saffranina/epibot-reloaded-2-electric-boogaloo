@@ -465,7 +465,13 @@
 
   /* ---------- Arranque ---------- */
 
-  window.FocoPanel = { nativa, entregar };
+  // Para el informe médico: pasos ya combinados (Apple Salud, archivo o a mano), dolor por día y caminatas.
+  function paraInforme(desde, hasta) {
+    const todas = R.leerCaminatas(localStorage);
+    return { dias: pasosDe(C.fechasEntre(desde, hasta)), dolor: C.dolorPorDia(R.eventosDolor(entradas, todas)), origenes: ORIGEN,
+      caminatas: todas.filter((c) => c.fecha >= desde && c.fecha <= hasta).reverse() };
+  }
+  window.FocoPanel = { nativa, entregar, paraInforme };
   if (nativa) {
     // Dentro de la app no aplican la instalación desde Safari ni las notificaciones web.
     for (const s of ['#installHint', '.notify-row', '.notify-hint']) document.querySelector(s).style.display = 'none';

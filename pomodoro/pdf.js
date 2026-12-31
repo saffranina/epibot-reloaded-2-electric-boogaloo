@@ -108,10 +108,10 @@
         const cls = n.getAttribute('class') || '';
         if (/grid/.test(cls)) return [225, 225, 228];
         if (/dose/.test(cls)) return [90, 90, 160];
-        if (/curve|dot/.test(cls)) return [138, 90, 18];
+        if (/curve|dot|bar/.test(cls)) return [138, 90, 18];
         return MUTED;
       };
-      for (const n of node.querySelectorAll('line, polyline, circle, text')) {
+      for (const n of node.querySelectorAll('line, polyline, circle, rect, text')) {
         const c = color(n);
         doc.setDrawColor(...c); doc.setFillColor(...c);
         const cls = n.getAttribute('class') || '';
@@ -120,6 +120,8 @@
           if (/dose/.test(cls)) doc.setLineDashPattern([1.2, 1], 0);
           doc.line(X(n.getAttribute('x1')), Y(n.getAttribute('y1')), X(n.getAttribute('x2')), Y(n.getAttribute('y2')));
           doc.setLineDashPattern([], 0);
+        } else if (n.tagName === 'rect') {
+          doc.rect(X(n.getAttribute('x')), Y(n.getAttribute('y')), Number(n.getAttribute('width')) * scale, Number(n.getAttribute('height')) * scale, 'F');
         } else if (n.tagName === 'polyline') {
           const pts = (n.getAttribute('points') || '').trim().split(/\s+/).map((p) => p.split(',').map(Number));
           doc.setLineWidth(0.7);
@@ -142,7 +144,12 @@
         const cls = child.getAttribute('class') || '';
         if (tag === 'h1') heading(child.textContent, 1);
         else if (tag === 'h2') heading(child.textContent, 2);
-        else if (tag === 'h3') heading(child.textContent, 3);
+        else if (tag === 'h3') {
+          // El título va en la misma página que su gráfica.
+          const next = child.nextElementSibling;
+          if (next?.tagName.toLowerCase() === 'svg') { const vb = next.getAttribute('viewBox').split(/[\s,]+/).map(Number); ensure(vb[3] * width / vb[2] + lineH(11) + 8); }
+          heading(child.textContent, 3);
+        }
         else if (tag === 'p') paragraph(child.textContent, /note|meta/.test(cls) ? 8.5 : 10, 'normal', /note|meta/.test(cls) ? MUTED : INK);
         else if (tag === 'dl') {
           const rows = [];

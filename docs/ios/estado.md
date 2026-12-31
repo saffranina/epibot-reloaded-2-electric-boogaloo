@@ -131,7 +131,7 @@ Para el simulador, que no trae pasos: Product → Scheme → Edit Scheme → Run
 
 - **Plan 2 (Mac):** conectar `LectorIncremental` (guardar el ancla solo después de aplicar los cambios, procesar borrados), `HKObserverQuery` con la capacidad *Background Delivery*, y más métricas, cada una con su permiso.
 - **Plan 5 (Mac):** pruebas en dispositivo, modo avión, widgets, avisos nativos del temporizador.
-- Las caminatas no aparecen todavía en el CSV, los PDF ni el «Resumen para el control». Sí están en el respaldo.
+- Las caminatas están en el informe médico y en el respaldo, pero todavía no en el CSV ni en el historial en PDF.
 - El importador no trae peso. Se dejó fuera porque la báscula es secundaria.
 - El ícono de 1024 px es una ampliación del de 512. Conviene reemplazarlo por el dibujo original.
 - Los textos anteriores de Mi salud usan voseo («Elegí», «Registrás»). Los nuevos usan «tú». Los anteriores no se tocaron.

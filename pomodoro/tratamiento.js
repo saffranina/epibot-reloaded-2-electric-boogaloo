@@ -463,7 +463,7 @@
 
   /* ---------- Resumen narrativo (para leer sin tablas) ---------- */
 
-  function narrative(d, h) {
+  function narrative(d, h, activity) {
     const paragraphs = [];
     const list = (items) => items.length <= 1 ? items.join('') : items.slice(0, -1).join(', ') + ' y ' + items[items.length - 1];
     const weeksWord = (n) => n + (n === 1 ? ' semana' : ' semanas');
@@ -546,6 +546,9 @@
         ', pero ninguno está completo (marcado así o con desayuno, almuerzo y cena), así que no se calcula una ingesta diaria.' : '';
     if (habits.length || signs || partialOnly) paragraphs.push(((habits.length ? 'En promedio registró ' + list(habits) + '.' : '') + partialOnly + signs).trim());
 
+    // Dolor y caminatas.
+    if (activity) paragraphs.push(activity);
+
     // Otra información clínica.
     const other = [];
     if (h.meds.length) other.push('Otra medicación: ' + list(h.meds.map(([date, detail]) => detail + ' (' + date + ')')) + '.');
@@ -609,6 +612,95 @@
     return svg;
   }
 
+  /* ---------- Pasos, dolor, sueño y caminatas ---------- */
+
+  // Un valor por día en todo el período. Los días sin registro quedan vacíos.
+  function dailyChart(serie, data) {
+    const W = 640, H = 168, L = 46, R = 14, T = 16, B = 26, n = serie.dias.length, slot = (W - L - R) / n;
+    const values = [...serie.puntos.values()], top = serie.dominio ? serie.dominio[1] : Math.max(1, ...values);
+    // Escala con marcas redondas que incluye el valor más alto.
+    const raw = top / 4, mag = 10 ** Math.floor(Math.log10(raw)), tick = serie.dominio ? 2 : [1, 2, 2.5, 5, 10].map((k) => k * mag).find((k) => k >= raw);
+    const hi = Math.ceil(top / tick) * tick;
+    const x = (i) => L + slot * (i + 0.5), y = (v) => T + (H - T - B) * (1 - v / hi);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'report-chart', role: 'img', 'aria-label': serie.nombre + ' por día, del ' + fmtDate(serie.dias[0]) + ' al ' + fmtDate(serie.dias[n - 1]) });
+    for (let v = 0; v <= hi + 1e-9; v += tick) {
+      svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: 'grid' }));
+      svg.append(svgEl('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, fmtN(v)));
+    }
+    const at = serie.dias.map((f, i) => [f, i, serie.puntos.get(f)]).filter(([, , v]) => v !== undefined);
+    if (serie.tipo === 'barras') {
+      const w = Math.max(0.8, Math.min(22, slot * 0.72));
+      for (const [, i, v] of at) if (v > 0) svg.append(svgEl('rect', { x: (x(i) - w / 2).toFixed(1), y: y(v).toFixed(1), width: w.toFixed(1), height: (y(0) - y(v)).toFixed(1), class: 'bar' }));
+    } else {
+      if (at.length > 1) svg.append(svgEl('polyline', { points: at.map(([, i, v]) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' '), class: 'curve' }));
+      for (const [, i, v] of at) svg.append(svgEl('circle', { cx: x(i).toFixed(1), cy: y(v).toFixed(1), r: 3, class: 'dot' }));
+    }
+    for (const r of data.runs) {
+      const i = serie.dias.indexOf(r.from);
+      if (i < 0) continue;
+      svg.append(svgEl('line', { x1: L + slot * i, x2: L + slot * i, y1: T, y2: H - B, class: 'dose-line' }), svgEl('text', { x: L + slot * i + 3, y: T - 4, class: 'dose-label' }, mg(r.dose)));
+    }
+    svg.append(svgEl('text', { x: L, y: H - 8, class: 'tick' }, fmtDate(serie.dias[0])), svgEl('text', { x: W - R, y: H - 8, 'text-anchor': 'end', class: 'tick' }, fmtDate(serie.dias[n - 1])));
+    return svg;
+  }
+
+  // Reúne lo que muestra la app en Caminar y Resumen, para el período del tratamiento.
+  function activityData(data) {
+    const act = window.FocoPanel?.paraInforme?.(data.start, data.day);
+    if (!act || !window.FocoEvolucion) return null;
+    const series = Object.fromEntries(window.FocoEvolucion.reunir({ entradas: last.entries, dias: act.dias, dolor: act.dolor }).map((s) => [s.id, s]));
+    const zones = new Map();
+    for (const f of series.dolor.puntos.keys()) for (const z of act.dolor.get(f)) if (z.zona) zones.set(z.zona, [...(zones.get(z.zona) || []), z.valor]);
+    return { ...act, series, zones: [...zones].sort((a, b) => b[1].length - a[1].length) };
+  }
+  // El resumen de salud usa los mismos pasos que se ven en la app; hoy, que está incompleto, no cuenta.
+  const withSteps = (entries, act) => (!act ? entries : [...entries.filter((e) => e.kind !== 'pasos'),
+    ...act.dias.filter((d) => d.pasos !== null && !d.parcial).map((d) => ({ kind: 'pasos', date: d.fecha, value: d.pasos }))]);
+
+  const dayCount = (n) => n + (n === 1 ? ' día' : ' días');
+  const painText = (list) => (!list.length ? 'sin dolor' : list.map((z) => z.zona + ' ' + z.valor).join(', '));
+  function activityNarrative(act) {
+    if (!act) return null;
+    const out = [], { dolor } = act.series, walks = act.caminatas;
+    if (dolor.puntos.size) {
+      const xs = [...dolor.puntos.values()], zero = xs.filter((v) => v === 0).length;
+      out.push('Registró su dolor en ' + dayCount(xs.length) + ': el máximo del día promedió ' + fmtN(avg(xs)) + '/10 (rango ' + fmtN(Math.min(...xs)) + ' a ' + fmtN(Math.max(...xs)) + ')' +
+        (zero ? ', con ' + dayCount(zero) + ' sin dolor' : '') + '.' +
+        (act.zones.length ? ' Por zona: ' + act.zones.slice(0, 4).map(([z, v]) => z.toLowerCase() + ' ' + fmtN(avg(v)) + '/10 (' + dayCount(v.length) + ')').join(', ') + '.' : ''));
+    }
+    if (walks.length) {
+      const minutes = walks.reduce((t, w) => t + w.minutos, 0), stopped = walks.filter((w) => w.motivo === 'Dolor').length;
+      out.push('Anotó ' + walks.length + (walks.length === 1 ? ' caminata' : ' caminatas') + ', de ' + fmtN(minutes / walks.length, 0) + ' minutos en promedio' +
+        (stopped ? '; en ' + stopped + ' paró por dolor' : '') + '.');
+    }
+    return out.length ? out.join(' ') : null;
+  }
+  function activitySections(act, data) {
+    if (!act) return [];
+    const out = [], { pasos, dolor, sueno } = act.series;
+    const charts = [
+      [pasos, 'Pasos por día', () => {
+        const from = new Map();
+        for (const d of act.dias) if (d.pasos !== null) from.set(act.origenes[d.origen], (from.get(act.origenes[d.origen]) || 0) + 1);
+        return (pasos.media === null ? 'Solo hay datos de hoy, que está incompleto.' : 'Media de ' + fmtN(pasos.media, 0) + ' pasos en ' + dayCount(pasos.contados) + ' completos.') +
+          ' Origen: ' + [...from].map(([o, n]) => o + ' (' + dayCount(n) + ')').join(', ') + '.';
+      }],
+      [dolor, 'Dolor máximo del día (0 a 10)', () => 'Media de ' + fmtN(dolor.media) + '/10 en ' + dayCount(dolor.contados) + ' con registro. Incluye lo anotado en el diario y en las caminatas.'],
+      [sueno, 'Sueño (horas)', () => 'Media de ' + fmtN(sueno.media) + ' h en ' + dayCount(sueno.contados) + ' con registro.'],
+    ].filter(([s]) => s.puntos.size);
+    if (charts.length) {
+      out.push(el('h2', 'Evolución de pasos, dolor y sueño'), el('p', 'Los espacios vacíos son días sin registro, no ceros. Las líneas verticales marcan cada cambio de dosis. Las gráficas describen lo registrado; no indican causas.', 'report-note'));
+      for (const [serie, titleText, note] of charts) out.push(el('h3', titleText), dailyChart(serie, data), el('p', note(), 'report-note'));
+    }
+    if (act.caminatas.length) {
+      out.push(el('h2', 'Caminatas (' + act.caminatas.length + ')'), table(['Fecha', 'Duración', 'Dolor', 'Notas'],
+        act.caminatas.map((w) => [fmtDate(w.fecha), fmtN(w.minutos) + ' min' + (w.metros ? ', ' + fmtN(w.metros, 0) + ' m' : ''),
+          [['Durante', w.dolor.durante], ['Después', w.dolor.despues], ['Al día siguiente', w.dolor.diaSiguiente]].filter(([, l]) => l !== null).map(([t, l]) => t + ': ' + painText(l)).join('. ') || 'Sin registrar',
+          [w.motivo && 'Paró por: ' + w.motivo.toLowerCase(), w.terreno, w.nota].filter(Boolean).join(' · ') || '—'])));
+    }
+    return out;
+  }
+
   function table(head, rows) {
     const t = el('table');
     const tr = el('tr'); head.forEach((h) => tr.append(el('th', h)));
@@ -643,12 +735,14 @@
     for (const [k, v] of facts) dl.append(el('dt', k), el('dd', v));
 
     // Lo primero que se lee: un resumen en prosa. Las tablas quedan como respaldo.
-    const health = healthSummary(last.entries, data.start, data.day);
-    page.append(el('h2', 'Resumen'), ...narrative(data, health).map((t) => el('p', t, 'report-prose')),
+    const act = activityData(data);
+    const health = healthSummary(withSteps(last.entries, act), data.start, data.day);
+    health.count = last.entries.filter((e) => e.date >= data.start && e.date <= data.day).length + (act?.caminatas.length || 0);
+    page.append(el('h2', 'Resumen'), ...narrative(data, health, activityNarrative(act)).map((t) => el('p', t, 'report-prose')),
       el('p', 'Datos registrados por la paciente en la app; los días sin registro no se cuentan. El detalle está en las tablas que siguen.', 'report-note'));
 
     page.append(el('h2', 'Evolución del peso'), dl, weightChart(data),
-      el('p', 'Las líneas verticales marcan cada cambio de dosis.', 'report-note'));
+      el('p', 'Las líneas verticales marcan cada cambio de dosis.', 'report-note'), ...activitySections(act, data));
 
     page.append(el('h2', 'Semanas en cada dosis'), table(['Dosis', 'Semanas (aplicaciones)', 'Desde', 'Hasta'],
       data.runs.map((r) => [mg(r.dose), String(r.count), fmtDate(r.from), fmtDate(r.to)])));
